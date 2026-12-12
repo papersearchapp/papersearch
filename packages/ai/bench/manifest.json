@@ -1,0 +1,23 @@
+[
+  {
+    "path": "packages/ai/bench/invoice.txt",
+    "kind": "Invoice",
+    "terms": ["Rechnung", "Gesamtbetrag"],
+    "fields": ["119,00 EUR", "21.12.2026"],
+    "query": "invoice payment"
+  },
+  {
+    "path": "packages/ai/bench/contract.txt",
+    "kind": "Contract",
+    "terms": ["Mietvertrag"],
+    "fields": ["01.01.2027", "950,00 EUR"],
+    "query": "monthly rent"
+  },
+  {
+    "path": "packages/ai/bench/letter.txt",
+    "kind": "Government document",
+    "terms": ["Genehmigung"],
+    "fields": ["15.03.2027"],
+    "query": "government notice"
+  }
+]

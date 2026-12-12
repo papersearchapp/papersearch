@@ -1,0 +1,23 @@
+{
+  "name": "@papersearch/worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun build index.ts --target bun --packages external --outdir dist",
+    "dev": "bun --env-file=../../.env --watch index.ts",
+    "lint": "biome check .",
+    "test": "bun test --pass-with-no-tests",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@papersearch/ai": "workspace:*",
+    "@papersearch/bullmq": "workspace:*",
+    "@papersearch/config": "workspace:*",
+    "@papersearch/contracts": "workspace:*",
+    "@papersearch/core": "workspace:*",
+    "@papersearch/db": "workspace:*",
+    "@papersearch/queue": "workspace:*",
+    "@papersearch/storage": "workspace:*",
+    "effect": "4.2.1"
+  }
+}

@@ -1,0 +1,58 @@
+services:
+  postgres:
+    image: postgres:19.0-alpine
+    environment:
+      POSTGRES_USER: papersearch
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes: [ pg:/var/lib/postgresql ]
+    healthcheck:
+      test: [ "CMD", "pg_isready", "-U", "papersearch" ]
+      interval: 5s
+      retries: 20
+  redis:
+    image: redis:8.2.3-alpine
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    volumes: [ jobs:/data ]
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+  minio:
+    build: { context: ., dockerfile: minio.Dockerfile }
+    cap_drop: [ ALL ]
+    security_opt: [ "no-new-privileges:true" ]
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: storage-admin
+      MINIO_ROOT_PASSWORD: ${MINIO_ADMIN_PASSWORD:?}
+    volumes: [ objects:/data ]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "busybox",
+          "wget",
+          "-q",
+          "-O",
+          "/dev/null",
+          "http://127.0.0.1:9000/minio/health/live",
+        ]
+      interval: 5s
+  bucket:
+    image: quay.io/minio/mc:RELEASE.2025-08-13T08-35-41Z
+    depends_on:
+      minio: { condition: service_healthy }
+    environment:
+      ADMIN: ${MINIO_ADMIN_PASSWORD:?}
+      ACCESS: ${S3_ACCESS_KEY:?}
+      SECRET: ${S3_SECRET_KEY:?}
+    volumes: [ "./objects.json:/policy.json:ro" ]
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        mc alias set local http://minio:9000 storage-admin "$$ADMIN"
+        mc mb --ignore-existing local/papersearch
+        mc anonymous set none local/papersearch
+        mc admin policy create local papersearch-objects /policy.json
+        mc admin user add local "$$ACCESS" "$$SECRET"
+        mc admin policy attach local papersearch-objects --user "$$ACCESS"

@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "papersearch",
+    "slug": "papersearch",
+    "scheme": "papersearch",
+    "userInterfaceStyle": "automatic",
+    "version": "1.0.0",
+    "ios": { "bundleIdentifier": "app.papersearch.mobile" },
+    "android": {
+      "package": "app.papersearch.mobile",
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"]
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-localization",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Scan paper documents for your workspace.",
+          "photosPermission": "Choose a document photo to upload.",
+          "microphonePermission": false
+        }
+      ]
+    ]
+  }
+}

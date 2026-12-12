@@ -1,0 +1,28 @@
+name: papersearch-dev
+services:
+  migrate:
+    profiles: [ processing ]
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    environment:
+      DATABASE_URL: postgres://papersearch:${POSTGRES_PASSWORD:?}@postgres:5432/papersearch
+    command: [ "bun", "packages/db/migrate.ts" ]
+    depends_on:
+      postgres: { condition: service_healthy }
+  postgres:
+    extends: { file: docker/services.yml, service: postgres }
+    ports: [ "127.0.0.1:55439:5432" ]
+  redis:
+    extends: { file: docker/services.yml, service: redis }
+    ports: [ "127.0.0.1:56389:6379" ]
+  minio:
+    extends: { file: docker/services.yml, service: minio }
+    ports: [ "127.0.0.1:59009:9000" ]
+  bucket:
+    extends: { file: docker/services.yml, service: bucket }
+  mail:
+    image: axllent/mailpit:v1.27.8
+    ports: [ "127.0.0.1:51025:1025", "127.0.0.1:58025:8025" ]
+volumes:
+  pg:
+  jobs:
+  objects:

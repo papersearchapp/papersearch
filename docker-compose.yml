@@ -1,0 +1,84 @@
+name: papersearch
+x-env: &env
+  DATABASE_URL: postgres://papersearch:${POSTGRES_PASSWORD:?}@postgres:5432/papersearch
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:?}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:?}
+  S3_ENDPOINT: http://minio:9000
+  REDIS_URL: redis://redis:6379
+  FILE_KEY: ${FILE_KEY:?}
+  PUBLIC_URL: ${PUBLIC_URL:?}
+  AUTH_SECRET: ${AUTH_SECRET:?}
+  SMTP_URL: ${SMTP_URL:-}
+  MAIL_FROM: ${MAIL_FROM:-}
+  MAX_BYTES: ${MAX_BYTES:-25000000}
+  ATTEMPTS: ${ATTEMPTS:-3}
+x-ready: &ready
+  postgres: { condition: service_healthy }
+  redis: { condition: service_healthy }
+  bucket: { condition: service_completed_successfully }
+  migrate: { condition: service_completed_successfully }
+x-http: &http
+  environment: *env
+  networks: [ default, edge ]
+  depends_on: *ready
+  restart: unless-stopped
+  cap_drop: [ ALL ]
+  security_opt: [ "no-new-privileges:true" ]
+  healthcheck:
+    test:
+      [
+        "CMD",
+        "bun",
+        "-e",
+        "process.exit((await fetch('http://127.0.0.1:'+process.env.PORT+'/health')).ok?0:1)",
+      ]
+    interval: 15s
+    timeout: 5s
+services:
+  llama:
+    extends: { file: docker/llama.yml, service: llama }
+    networks: [ inference ]
+  postgres:
+    extends: { file: docker/services.yml, service: postgres }
+    restart: unless-stopped
+  redis:
+    extends: { file: docker/services.yml, service: redis }
+    restart: unless-stopped
+  minio:
+    extends: { file: docker/services.yml, service: minio }
+    restart: unless-stopped
+  bucket:
+    extends: { file: docker/services.yml, service: bucket }
+  migrate:
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    environment:
+      DATABASE_URL: postgres://papersearch:${POSTGRES_PASSWORD:?}@postgres:5432/papersearch
+    command: [ "bun", "packages/db/migrate.ts" ]
+    depends_on:
+      postgres: { condition: service_healthy }
+  api:
+    <<: *http
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    ports: [ "127.0.0.1:${API_PORT:-43171}:3001" ]
+  dashboard:
+    <<: *http
+    build: { context: ., dockerfile: docker/dashboard.Dockerfile }
+    ports: [ "127.0.0.1:${DASHBOARD_PORT:-43170}:3000" ]
+  worker:
+    networks: [ default, inference ]
+    extends: { file: docker/worker.yml, service: worker }
+    build:
+      context: .
+      dockerfile: docker/worker.Dockerfile
+    volumes: [ "./models:/models:ro" ]
+    depends_on: *ready
+    restart: unless-stopped
+    stop_grace_period: 2m
+networks:
+  default: { internal: true }
+  edge:
+  inference: { internal: true }
+volumes:
+  pg:
+  objects:
+  jobs:

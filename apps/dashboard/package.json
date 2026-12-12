@@ -1,0 +1,29 @@
+{
+  "name": "@papersearch/dashboard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun run i18n && vite build",
+    "dev": "bun run i18n && bun --env-file=../../.env run vite --port 43170 --strictPort",
+    "i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide",
+    "lint": "biome check .",
+    "test": "bun test --pass-with-no-tests",
+    "typecheck": "bun run i18n && tsc --noEmit"
+  },
+  "dependencies": {
+    "@inlang/paraglide-js": "latest",
+    "@inlang/plugin-message-format": "latest",
+    "@papersearch/contracts": "workspace:*",
+    "@papersearch/core": "workspace:*",
+    "@papersearch/ui": "workspace:*",
+    "@tanstack/react-router": "latest",
+    "@tanstack/react-start": "latest",
+    "@vitejs/plugin-react": "latest",
+    "better-auth": "latest",
+    "effect": "4.2.1",
+    "lucide-react": "latest",
+    "react": "latest",
+    "react-dom": "latest",
+    "vite": "latest"
+  }
+}

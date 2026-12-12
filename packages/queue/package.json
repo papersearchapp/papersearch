@@ -1,0 +1,16 @@
+{
+  "name": "@papersearch/queue",
+  "private": true,
+  "type": "module",
+  "exports": "./index.ts",
+  "scripts": {
+    "lint": "biome check .",
+    "test": "bun test --pass-with-no-tests",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@papersearch/bullmq": "workspace:*",
+    "@papersearch/db": "workspace:*",
+    "effect": "4.2.1"
+  }
+}

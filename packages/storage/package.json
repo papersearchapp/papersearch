@@ -1,0 +1,16 @@
+{
+  "name": "@papersearch/storage",
+  "private": true,
+  "type": "module",
+  "exports": "./index.ts",
+  "scripts": {
+    "lint": "biome check .",
+    "test": "bun test --pass-with-no-tests",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "latest",
+    "@papersearch/config": "workspace:*",
+    "effect": "4.2.1"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "name": "papersearch",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "turbo build",
+    "check": "turbo typecheck lint",
+    "dev": "turbo dev --filter=@papersearch/dashboard --filter=@papersearch/api",
+    "fix": "ultracite fix",
+    "infra": "docker compose -f docker-compose.dev.yml -f docker/worker.yml -f docker/dev-ready.yml --profile processing up -d --build",
+    "infra:ai": "docker compose -f docker-compose.dev.yml -f docker/worker.yml -f docker/dev-ready.yml --profile processing --profile llm up -d --build",
+    "migrate": "bun packages/db/migrate.ts",
+    "test": "turbo test",
+    "test:integration": "INTEGRATION=1 WITH_WORKER=1 bun test packages/core/integration.test.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "latest",
+    "@types/bun": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "drizzle-kit": "latest",
+    "turbo": "latest",
+    "typescript": "latest",
+    "ultracite": "latest"
+  },
+  "packageManager": "bun@1.4.5"
+}

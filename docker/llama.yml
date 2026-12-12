@@ -1,0 +1,25 @@
+services:
+  llama:
+    profiles: [ llm ]
+    image: ghcr.io/ggml-org/llama.cpp:server@sha256:1eef6a3a759a0c400eb31cd67ce1a2b881be9fb5f0e1d35368909d2f14fd3316
+    command:
+      [
+        "--model",
+        "/models/${LLM_FILE:-qwen2.5-1.5b-instruct-q4_k_m.gguf}",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8080",
+        "--ctx-size",
+        "4096",
+        "--parallel",
+        "1",
+        "--sleep-idle-seconds",
+        "90",
+        "--log-disable",
+      ]
+    volumes: [ "../models:/models:ro" ]
+    read_only: true
+    cap_drop: [ ALL ]
+    security_opt: [ "no-new-privileges:true" ]
+    mem_limit: ${LLM_MEMORY:-3g}

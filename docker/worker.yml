@@ -1,0 +1,40 @@
+services:
+  worker:
+    build:
+      context: .
+      dockerfile: docker/worker.Dockerfile
+      args: { SEMANTIC: "${SEMANTIC:-0}" }
+    environment:
+      DATABASE_URL: postgres://papersearch:${POSTGRES_PASSWORD}@postgres:5432/papersearch
+      REDIS_URL: redis://redis:6379
+      S3_ENDPOINT: http://minio:9000
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      FILE_KEY: ${FILE_KEY}
+      PROFILE: ${PROFILE:-standard}
+      LOCAL_LLM: ${LOCAL_LLM:-0}
+      CONCURRENCY: ${CONCURRENCY:-1}
+      MODEL_REVISION: ${MODEL_REVISION:-1}
+      MAX_PAGES: ${MAX_PAGES:-80}
+      MAX_PIXELS: ${MAX_PIXELS:-20000000}
+      TEMP_MB: ${TEMP_MB:-240}
+      TIMEOUT_SECONDS: ${TIMEOUT_SECONDS:-600}
+      OCR_LANG: ${OCR_LANG:-deu+eng}
+    volumes: [ "./models:/models:ro" ]
+    tmpfs: [ "/tmp:size=300m,mode=1777,noexec,nosuid" ]
+    read_only: true
+    cpus: ${WORKER_CPUS:-2}
+    pids_limit: 160
+    mem_limit: ${WORKER_MEMORY:-2g}
+    cap_drop: [ ALL ]
+    security_opt: [ "no-new-privileges:true" ]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "process.exit(Date.now()-Number(await Bun.file('/tmp/papersearch-health').text())<60000?0:1)",
+        ]
+      interval: 20s
+      timeout: 5s

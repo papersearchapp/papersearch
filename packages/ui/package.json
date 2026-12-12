@@ -1,0 +1,19 @@
+{
+  "name": "@papersearch/ui",
+  "private": true,
+  "type": "module",
+  "exports": "./index.tsx",
+  "scripts": {
+    "lint": "biome check .",
+    "test": "bun test --pass-with-no-tests",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@radix-ui/react-select": "^2.4.4",
+    "@radix-ui/react-slot": "latest",
+    "class-variance-authority": "latest",
+    "lucide-react": "^1.91.0",
+    "react": "latest",
+    "react-dom": "latest"
+  }
+}

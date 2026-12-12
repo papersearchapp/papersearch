@@ -1,0 +1,8 @@
+<svg fill="none" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+  <title>papersearch</title>
+  <rect fill="#F66035" height="46" rx="14" width="46" x="1" y="1" />
+  <path d="M12 32V13q0-3 3-3h14l7 7v12q0 3-3 3H12" fill="#fff" />
+  <path d="M28 10v6q0 2 2 2h6" fill="#FFC1A5" />
+  <circle cx="21" cy="27" r="7" stroke="#F66035" stroke-width="4" />
+  <path d="m26 32 6 6" stroke="white" stroke-linecap="round" stroke-width="4" />
+</svg>

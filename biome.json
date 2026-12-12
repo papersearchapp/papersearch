@@ -1,0 +1,39 @@
+{
+  "extends": ["ultracite/biome/core", "ultracite/biome/react"],
+  "files": {
+    "includes": [
+      "!!**/dist",
+      "!!**/.expo",
+      "!!**/.turbo",
+      "!!**/.tanstack",
+      "!!**/routeTree.gen.ts",
+      "!!**/paraglide",
+      "!!**/migrations",
+      "!!**/node_modules"
+    ]
+  },
+  "linter": {
+    "rules": {
+      "complexity": { "noExcessiveCognitiveComplexity": "off" },
+      "style": {
+        "noMagicNumbers": "off",
+        "noParameterProperties": "off",
+        "noNestedTernary": "off",
+        "noIncrementDecrement": "off",
+        "useDestructuring": "off",
+        "useNamedCaptureGroup": "off",
+        "useErrorCause": "off",
+        "noDescendingSpecificity": "off",
+        "useFilenamingConvention": "off"
+      },
+      "performance": {
+        "noAwaitInLoops": "off",
+        "useTopLevelRegex": "off",
+        "noJsxPropsBind": "off"
+      },
+      "suspicious": { "noLeakedRender": "off", "useBaseline": "off" },
+      "correctness": { "useImageSize": "off" }
+    }
+  },
+  "javascript": { "globals": ["Bun", "__DEV__"] }
+}

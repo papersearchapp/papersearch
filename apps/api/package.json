@@ -1,0 +1,16 @@
+{
+  "name": "@papersearch/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun build index.ts --target bun --packages external --outdir dist",
+    "dev": "bun --env-file=../../.env --watch index.ts",
+    "lint": "biome check .",
+    "test": "bun test --pass-with-no-tests",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@papersearch/core": "workspace:*",
+    "effect": "4.2.1"
+  }
+}

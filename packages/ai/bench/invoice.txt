@@ -1,0 +1,4 @@
+Rechnung Nr. PS12345
+Leistungszeitraum Dezember
+Gesamtbetrag 119,00 EUR
+Zahlbar bis 21.12.2026
