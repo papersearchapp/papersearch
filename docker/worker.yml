@@ -5,6 +5,9 @@ services:
       dockerfile: docker/worker.Dockerfile
       args: { SEMANTIC: "${SEMANTIC:-0}" }
     environment:
+      TELEMETRY: ${TELEMETRY:-true}
+      CLICKSTACK_API_KEY: ${CLICKSTACK_API_KEY:?}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://clickstack:4318
       DATABASE_URL: postgres://papersearch:${POSTGRES_PASSWORD}@postgres:5432/papersearch
       REDIS_URL: redis://redis:6379
       S3_ENDPOINT: http://minio:9000

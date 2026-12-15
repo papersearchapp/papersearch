@@ -7,8 +7,8 @@ The AI package imports no application database or HTTP handlers. Bun handles orc
 From the repository root, install each desired model once. The installer uses a fixed Hugging Face repository revision, checks SHA-256 before renaming files and refuses to overwrite installed files. Air-gapped hosts can copy the verified models directory in advance. Keep redistribution terms and notices with any weights you distribute.
 
 ```sh
-bun docker/models.ts e5
-bun docker/models.ts qwen
+bun docker/src/models.ts e5
+bun docker/src/models.ts qwen
 ```
 
 Set SEMANTIC=1 to build the worker with ONNX and tokenizers, MODEL_REVISION=761b726 for the supplied E5 model, and LOCAL_LLM=1 to enable Qwen. Use `bun run infra:ai` in development or `docker compose --profile llm up -d --build` for hosting. For E5 alone omit Qwen, leave LOCAL_LLM=0 and use the standard Compose command. The sample environment starts with OCR, extraction, keyword classification, chunking and full-text search alone. Set a new MODEL_REVISION whenever changing weights, tokenizer or pooling. Reprocess embeddings after switching.
@@ -19,7 +19,7 @@ Set SEMANTIC=1 to build the worker with ONNX and tokenizers, MODEL_REVISION=761b
 
 ## Programmatic use
 
-Run in the worker environment. The extraction adapter requires the Python scripts beside the TypeScript sources. All file handling uses a private temporary directory and a restricted child environment. The worker preserves the original and commits raw and normalized pages before attempting inference.
+Run this example from a TypeScript file in `apps/worker/src/` with the worker environment. The extraction adapter requires the Python scripts beside the TypeScript sources. All file handling uses a private temporary directory and a restricted child environment. The worker preserves the original and commits raw and normalized pages before attempting inference.
 
 ```ts
 import {
@@ -30,24 +30,30 @@ import {
   llama,
   parseFile,
 } from "@papersearch/ai";
-import { processing } from "@papersearch/config";
+import { Effect } from "effect";
+import { Settings } from "./settings";
 
-const config = processing.parse(process.env);
-const bytes = Buffer.from(await Bun.file("sample.pdf").arrayBuffer());
-const mime = identify(bytes);
-if (!mime) throw new Error("Unsupported input");
-const signal = AbortSignal.timeout(600000);
-const parsed = await parseFile(bytes, mime, config, signal);
-const { pages, info } = analyze(parsed.pages);
-const query = await embedTexts(["monthly rent"], config, signal, true);
-const schema = {
-  type: "object",
-  properties: { issuer: { type: ["string", "null"] } },
-  required: ["issuer"],
-  additionalProperties: false,
-};
-const result =
-  config.LOCAL_LLM === "1" ? await infer(llama, pages, signal, schema) : null;
+const example = Effect.gen(function* () {
+  const { config } = yield* Settings.make;
+  const bytes = yield* Effect.tryPromise(() =>
+    Bun.file("sample.pdf").arrayBuffer()
+  );
+  const data = Buffer.from(bytes);
+  const mime = yield* identify(data);
+
+  if (!mime) {
+    return yield* Effect.fail(new Error("Unsupported input"));
+  }
+
+  const parsed = yield* parseFile(data, mime, config);
+  const { pages, info } = yield* analyze(parsed.pages);
+  const query = yield* embedTexts(["monthly rent"], config, true);
+  const result = config.LOCAL_LLM === "1" ? yield* infer(llama, pages) : null;
+
+  return { info, query, result };
+});
+
+await Effect.runPromise(example.pipe(Effect.timeout("10 minutes")));
 ```
 
 Pass trusted JSON Schema to infer. Ajv supports strings, numbers, integers, booleans, date formats, enums, nullable values, arrays and nested objects. The provider may support a narrower grammar. Unverifiable values become null. Remaining schema violations trigger one retry and then a null result. Evidence checks validate literal presence, not semantic correctness. Exact numeric and date normalization across formats can fail closed. Tags and summaries are intentionally extractive. No financial or deadline decisions should be automated from these results.
@@ -71,8 +77,8 @@ The default upload limit is 25 MB. PDF pages are handled individually up to 80 p
 Run these commands from the root with the production worker running. For development, substitute the same Compose files and profiles used by bun run infra:ai. Set TEST_E5 and TEST_QWEN only for installed models.
 
 ```sh
-docker compose exec worker sh -c 'python3 packages/ai/fixtures.py && NATIVE=1 TEST_E5=1 TEST_QWEN=1 bun test packages/ai'
-docker compose exec worker bun packages/ai/benchmark.ts packages/ai/bench/manifest.json
+docker compose exec worker sh -c 'python3 packages/ai/test/fixtures.py && NATIVE=1 TEST_E5=1 TEST_QWEN=1 bun test packages/ai'
+docker compose exec worker bun packages/ai/src/benchmark.ts packages/ai/bench/manifest.json
 ```
 
 The benchmark takes a JSON array with local file path, expected class, terms, exact fields and optional query. It reports timings, Bun CPU and peak RSS, term and field recall, keyword accuracy and retrieval rank. The sample uses three synthetic German texts. Supply labeled scans to evaluate OCR. Measure the entire container separately for native child CPU and RAM. The harness does not yet measure character error rate or tokens per second.

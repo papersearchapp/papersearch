@@ -1,29 +1,49 @@
+import type { QueryClient } from "@tanstack/react-query";
 import {
-  createRootRoute,
+  createRootRouteWithContext,
   HeadContent,
-  Outlet,
   Scripts,
 } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import "../style.css";
-export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "papersearch" },
-    ],
-    links: [{ rel: "icon", href: "/icon.svg" }],
-  }),
-  component: Root,
-});
-function Root() {
+
+// Run before the first paint, even while the workspace bundle is loading.
+const initializeTheme = `(() => {
+  let theme;
+  try {
+    theme = localStorage.getItem("theme");
+  } catch {
+    // Storage is unavailable. Follow the system preference.
+  }
+  if (theme !== "dark" && theme !== "light") {
+    theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  document.documentElement.dataset.theme = theme;
+})();`;
+
+export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
+  {
+    head: () => ({
+      meta: [
+        { charSet: "utf-8" },
+        { name: "viewport", content: "width=device-width, initial-scale=1" },
+        { title: "papersearch" },
+      ],
+      links: [{ rel: "icon", href: "/icon.svg" }],
+    }),
+    shellComponent: Root,
+  }
+);
+
+function Root({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script>{initializeTheme}</script>
         <HeadContent />
       </head>
       <body>
-        <Outlet />
+        {children}
         <Scripts />
       </body>
     </html>

@@ -1,0 +1,31 @@
+{
+  "name": "@papersearch/www",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "astro build",
+    "dev": "portless papersearch.localhost astro dev",
+    "i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --output-structure locale-modules",
+    "lint": "biome check .",
+    "preview": "astro preview",
+    "typecheck": "bun run i18n && astro check"
+  },
+  "dependencies": {
+    "@astrojs/react": "latest",
+    "@base-ui/react": "^1.9.0",
+    "@inlang/paraglide-js": "^3.5.1",
+    "@inlang/plugin-message-format": "^4.6.4",
+    "@tailwindcss/vite": "4",
+    "astro": "latest",
+    "motion": "latest",
+    "react": "latest",
+    "react-dom": "latest",
+    "tailwindcss": "4"
+  },
+  "devDependencies": {
+    "@astrojs/check": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "typescript": "6"
+  }
+}

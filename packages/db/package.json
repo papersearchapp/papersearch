@@ -2,14 +2,14 @@
   "name": "@papersearch/db",
   "private": true,
   "type": "module",
-  "exports": "./index.ts",
+  "exports": "./src/index.ts",
   "scripts": {
     "lint": "biome check .",
     "test": "bun test --pass-with-no-tests",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@papersearch/config": "workspace:*",
+    "@papersearch/contracts": "workspace:*",
     "drizzle-orm": "latest",
     "effect": "4.2.1",
     "postgres": "latest"

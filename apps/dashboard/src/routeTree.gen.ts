@@ -9,68 +9,208 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as ApiSplatRouteImport } from './routes/api.$'
+import { Route as WorkspaceRouteImport } from './routes/_workspace'
+import { Route as WorkspaceIndexRouteImport } from './routes/_workspace/index'
+import { Route as WorkspaceChatRouteImport } from './routes/_workspace/chat'
+import { Route as WorkspaceDeadlinesRouteImport } from './routes/_workspace/deadlines'
+import { Route as WorkspaceProcessingRouteImport } from './routes/_workspace/processing'
+import { Route as WorkspaceUploadRouteImport } from './routes/_workspace/upload'
+import { Route as WorkspaceChatFolderRouteImport } from './routes/_workspace/chat_.$folder'
+import { Route as WorkspaceFolderFolderChar123TopicChar125RouteImport } from './routes/_workspace/folder.$folder.{-$topic}'
 
-const IndexRoute = IndexRouteImport.update({
+const WorkspaceRoute = WorkspaceRouteImport.update({
+  id: '/_workspace',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WorkspaceIndexRoute = WorkspaceIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => WorkspaceRoute,
 } as any)
-const ApiSplatRoute = ApiSplatRouteImport.update({
-  id: '/api/$',
-  path: '/api/$',
-  getParentRoute: () => rootRouteImport,
+const WorkspaceChatRoute = WorkspaceChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
+  getParentRoute: () => WorkspaceRoute,
 } as any)
+const WorkspaceDeadlinesRoute = WorkspaceDeadlinesRouteImport.update({
+  id: '/deadlines',
+  path: '/deadlines',
+  getParentRoute: () => WorkspaceRoute,
+} as any)
+const WorkspaceProcessingRoute = WorkspaceProcessingRouteImport.update({
+  id: '/processing',
+  path: '/processing',
+  getParentRoute: () => WorkspaceRoute,
+} as any)
+const WorkspaceUploadRoute = WorkspaceUploadRouteImport.update({
+  id: '/upload',
+  path: '/upload',
+  getParentRoute: () => WorkspaceRoute,
+} as any)
+const WorkspaceChatFolderRoute = WorkspaceChatFolderRouteImport.update({
+  id: '/chat_/$folder',
+  path: '/chat/$folder',
+  getParentRoute: () => WorkspaceRoute,
+} as any)
+const WorkspaceFolderFolderChar123TopicChar125Route =
+  WorkspaceFolderFolderChar123TopicChar125RouteImport.update({
+    id: '/folder/$folder/{-$topic}',
+    path: '/folder/$folder/{-$topic}',
+    getParentRoute: () => WorkspaceRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/api/$': typeof ApiSplatRoute
+  '/': typeof WorkspaceIndexRoute
+  '/chat': typeof WorkspaceChatRoute
+  '/deadlines': typeof WorkspaceDeadlinesRoute
+  '/processing': typeof WorkspaceProcessingRoute
+  '/upload': typeof WorkspaceUploadRoute
+  '/chat/$folder': typeof WorkspaceChatFolderRoute
+  '/folder/$folder/{-$topic}': typeof WorkspaceFolderFolderChar123TopicChar125Route
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/api/$': typeof ApiSplatRoute
+  '/chat': typeof WorkspaceChatRoute
+  '/deadlines': typeof WorkspaceDeadlinesRoute
+  '/processing': typeof WorkspaceProcessingRoute
+  '/upload': typeof WorkspaceUploadRoute
+  '/': typeof WorkspaceIndexRoute
+  '/chat/$folder': typeof WorkspaceChatFolderRoute
+  '/folder/$folder/{-$topic}': typeof WorkspaceFolderFolderChar123TopicChar125Route
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/api/$': typeof ApiSplatRoute
+  '/_workspace': typeof WorkspaceRouteWithChildren
+  '/_workspace/chat': typeof WorkspaceChatRoute
+  '/_workspace/deadlines': typeof WorkspaceDeadlinesRoute
+  '/_workspace/processing': typeof WorkspaceProcessingRoute
+  '/_workspace/upload': typeof WorkspaceUploadRoute
+  '/_workspace/': typeof WorkspaceIndexRoute
+  '/_workspace/chat_/$folder': typeof WorkspaceChatFolderRoute
+  '/_workspace/folder/$folder/{-$topic}': typeof WorkspaceFolderFolderChar123TopicChar125Route
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/$'
+  fullPaths:
+    | '/'
+    | '/chat'
+    | '/deadlines'
+    | '/processing'
+    | '/upload'
+    | '/chat/$folder'
+    | '/folder/$folder/{-$topic}'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/$'
-  id: '__root__' | '/' | '/api/$'
+  to:
+    | '/chat'
+    | '/deadlines'
+    | '/processing'
+    | '/upload'
+    | '/'
+    | '/chat/$folder'
+    | '/folder/$folder/{-$topic}'
+  id:
+    | '__root__'
+    | '/_workspace'
+    | '/_workspace/chat'
+    | '/_workspace/deadlines'
+    | '/_workspace/processing'
+    | '/_workspace/upload'
+    | '/_workspace/'
+    | '/_workspace/chat_/$folder'
+    | '/_workspace/folder/$folder/{-$topic}'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  ApiSplatRoute: typeof ApiSplatRoute
+  WorkspaceRoute: typeof WorkspaceRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_workspace': {
+      id: '/_workspace'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof WorkspaceRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/$': {
-      id: '/api/$'
-      path: '/api/$'
-      fullPath: '/api/$'
-      preLoaderRoute: typeof ApiSplatRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_workspace/': {
+      id: '/_workspace/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof WorkspaceIndexRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/chat': {
+      id: '/_workspace/chat'
+      path: '/chat'
+      fullPath: '/chat'
+      preLoaderRoute: typeof WorkspaceChatRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/deadlines': {
+      id: '/_workspace/deadlines'
+      path: '/deadlines'
+      fullPath: '/deadlines'
+      preLoaderRoute: typeof WorkspaceDeadlinesRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/processing': {
+      id: '/_workspace/processing'
+      path: '/processing'
+      fullPath: '/processing'
+      preLoaderRoute: typeof WorkspaceProcessingRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/upload': {
+      id: '/_workspace/upload'
+      path: '/upload'
+      fullPath: '/upload'
+      preLoaderRoute: typeof WorkspaceUploadRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/chat_/$folder': {
+      id: '/_workspace/chat_/$folder'
+      path: '/chat/$folder'
+      fullPath: '/chat/$folder'
+      preLoaderRoute: typeof WorkspaceChatFolderRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/folder/$folder/{-$topic}': {
+      id: '/_workspace/folder/$folder/{-$topic}'
+      path: '/folder/$folder/{-$topic}'
+      fullPath: '/folder/$folder/{-$topic}'
+      preLoaderRoute: typeof WorkspaceFolderFolderChar123TopicChar125RouteImport
+      parentRoute: typeof WorkspaceRoute
     }
   }
 }
 
+interface WorkspaceRouteChildren {
+  WorkspaceChatRoute: typeof WorkspaceChatRoute
+  WorkspaceDeadlinesRoute: typeof WorkspaceDeadlinesRoute
+  WorkspaceProcessingRoute: typeof WorkspaceProcessingRoute
+  WorkspaceUploadRoute: typeof WorkspaceUploadRoute
+  WorkspaceIndexRoute: typeof WorkspaceIndexRoute
+  WorkspaceChatFolderRoute: typeof WorkspaceChatFolderRoute
+  WorkspaceFolderFolderChar123TopicChar125Route: typeof WorkspaceFolderFolderChar123TopicChar125Route
+}
+
+const WorkspaceRouteChildren: WorkspaceRouteChildren = {
+  WorkspaceChatRoute: WorkspaceChatRoute,
+  WorkspaceDeadlinesRoute: WorkspaceDeadlinesRoute,
+  WorkspaceProcessingRoute: WorkspaceProcessingRoute,
+  WorkspaceUploadRoute: WorkspaceUploadRoute,
+  WorkspaceIndexRoute: WorkspaceIndexRoute,
+  WorkspaceChatFolderRoute: WorkspaceChatFolderRoute,
+  WorkspaceFolderFolderChar123TopicChar125Route:
+    WorkspaceFolderFolderChar123TopicChar125Route,
+}
+
+const WorkspaceRouteWithChildren = WorkspaceRoute._addFileChildren(
+  WorkspaceRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  ApiSplatRoute: ApiSplatRoute,
+  WorkspaceRoute: WorkspaceRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

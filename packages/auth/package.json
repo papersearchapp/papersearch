@@ -2,14 +2,13 @@
   "name": "@papersearch/auth",
   "private": true,
   "type": "module",
-  "exports": "./index.ts",
+  "exports": "./src/index.ts",
   "scripts": {
     "lint": "biome check .",
     "test": "bun test --pass-with-no-tests",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@papersearch/config": "workspace:*",
     "@papersearch/db": "workspace:*",
     "@types/nodemailer": "latest",
     "better-auth": "latest",

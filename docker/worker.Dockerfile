@@ -11,4 +11,4 @@ WORKDIR /app
 COPY --from=deps /app .
 USER bun
 ENTRYPOINT ["tini","-g","--"]
-CMD ["bun","apps/worker/index.ts"]
+CMD ["bun","apps/worker/src/index.ts"]

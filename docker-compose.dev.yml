@@ -1,11 +1,15 @@
 name: papersearch-dev
 services:
+  clickstack:
+    extends: { file: docker/services.yml, service: clickstack }
+    networks: [ telemetry, clickstack-ui ]
+    ports: [ "127.0.0.1:14318:4318" ]
   migrate:
     profiles: [ processing ]
     build: { context: ., dockerfile: docker/api.Dockerfile }
     environment:
       DATABASE_URL: postgres://papersearch:${POSTGRES_PASSWORD:?}@postgres:5432/papersearch
-    command: [ "bun", "packages/db/migrate.ts" ]
+    command: [ "bun", "packages/db/src/migrate.ts" ]
     depends_on:
       postgres: { condition: service_healthy }
   postgres:
@@ -19,10 +23,12 @@ services:
     ports: [ "127.0.0.1:59009:9000" ]
   bucket:
     extends: { file: docker/services.yml, service: bucket }
-  mail:
-    image: axllent/mailpit:v1.27.8
-    ports: [ "127.0.0.1:51025:1025", "127.0.0.1:58025:8025" ]
 volumes:
+  clickhouse:
+  clickstack-db:
   pg:
   jobs:
   objects:
+networks:
+  telemetry: { internal: true }
+  clickstack-ui:

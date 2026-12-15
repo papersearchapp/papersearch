@@ -56,3 +56,21 @@ services:
         mc admin policy create local papersearch-objects /policy.json
         mc admin user add local "$$ACCESS" "$$SECRET"
         mc admin policy attach local papersearch-objects --user "$$ACCESS"
+  clickstack:
+    image: clickhouse/clickstack-all-in-one@sha256:9487af29c5efc3f0aa4de735ff68b321b7e459b1650499305b52c1f6493e568f
+    restart: unless-stopped
+    environment:
+      FRONTEND_URL: http://127.0.0.1:${CLICKSTACK_PORT:-18080}
+      ENABLE_INGESTION_API_KEY: "true"
+      INGESTION_API_KEY: ${CLICKSTACK_API_KEY:?}
+      EXPRESS_SESSION_SECRET: ${CLICKSTACK_SESSION_SECRET:?}
+      HYPERDX_OTEL_EXPORTER_TABLES_TTL: "168h"
+    ports: [ "127.0.0.1:${CLICKSTACK_PORT:-18080}:8080" ]
+    volumes:
+      - clickhouse:/var/lib/clickhouse
+      - clickstack-db:/data/db
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:8123/ping && curl -fsS -o /dev/null http://127.0.0.1:8080/" ]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s

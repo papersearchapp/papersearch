@@ -2,7 +2,7 @@
   "name": "@papersearch/mobile",
   "private": true,
   "type": "module",
-  "main": "index.tsx",
+  "main": "expo-router/entry",
   "scripts": {
     "build": "expo export --platform ios",
     "dev": "expo start",
@@ -12,17 +12,22 @@
   },
   "dependencies": {
     "@papersearch/contracts": "workspace:*",
+    "effect": "4.2.1",
     "expo": "latest",
     "expo-blur": "latest",
+    "expo-constants": "~58.0.16",
     "expo-document-picker": "latest",
     "expo-image-manipulator": "latest",
     "expo-image-picker": "latest",
+    "expo-linking": "~58.0.17",
     "expo-localization": "latest",
+    "expo-router": "~58.1.0",
     "expo-secure-store": "latest",
     "lucide-react-native": "latest",
     "react": "19.3.0",
     "react-native": "0.88.2",
     "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
     "react-native-svg": "latest"
   }
 }

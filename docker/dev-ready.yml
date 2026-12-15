@@ -3,7 +3,7 @@ services:
     extends: { file: docker/llama.yml, service: llama }
     networks: [ inference ]
   worker:
-    networks: [ default, inference ]
+    networks: [ default, inference, telemetry ]
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }

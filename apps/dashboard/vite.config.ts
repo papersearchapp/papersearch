@@ -1,12 +1,43 @@
+import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
+import { Config, Effect } from "effect";
+import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
+
+const apiPort = Effect.runSync(
+  Config.Port("DEV_API_PORT").pipe(Config.withDefault(43_172))
+);
+
 export default defineConfig({
   envDir: "../..",
-  plugins: [tanstackStart(), react()],
-  environments: {
-    ssr: { build: { rolldownOptions: { external: ["@papersearch/core"] } } },
+  plugins: [
+    tailwindcss(),
+    tanstackStart(),
+    react(),
+    nitro({
+      preset: "bun",
+      // Nitro handles extensionless requests before Vite's server.proxy.
+      devProxy: {
+        "/api/**": {
+          target: `http://127.0.0.1:${apiPort}`,
+          changeOrigin: true,
+        },
+      },
+      routeRules: {
+        "/**": {
+          headers: {
+            "Referrer-Policy": "no-referrer",
+            "X-Frame-Options": "DENY",
+            "X-Content-Type-Options": "nosniff",
+          },
+        },
+      },
+    }),
+  ],
+  server: {
+    host: "127.0.0.1",
+    allowedHosts: ["dashboard.papersearch.localhost"],
+    fs: { deny: [".env", "**/.env*", "**/.git/**"] },
   },
-  ssr: { external: ["@papersearch/core"] },
-  server: { fs: { deny: [".env", "**/.env*", "**/.git/**"] } },
 });

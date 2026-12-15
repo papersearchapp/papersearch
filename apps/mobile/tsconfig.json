@@ -5,5 +5,5 @@
     "noEmit": true,
     "types": ["react", "react-native", "bun"]
   },
-  "include": ["*.tsx", "*.ts"]
+  "include": ["src", "test"]
 }

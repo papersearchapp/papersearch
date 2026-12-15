@@ -7,14 +7,17 @@
   ],
   "scripts": {
     "build": "turbo build",
-    "check": "turbo typecheck lint",
-    "dev": "turbo dev --filter=@papersearch/dashboard --filter=@papersearch/api",
+    "check": "turbo typecheck lint && tsc --noEmit -p docker && biome check docker/src",
+    "dev": "turbo dev --filter=@papersearch/dashboard --filter=@papersearch/api --filter=@papersearch/www --ui=tui",
     "fix": "ultracite fix",
     "infra": "docker compose -f docker-compose.dev.yml -f docker/worker.yml -f docker/dev-ready.yml --profile processing up -d --build",
     "infra:ai": "docker compose -f docker-compose.dev.yml -f docker/worker.yml -f docker/dev-ready.yml --profile processing --profile llm up -d --build",
-    "migrate": "bun packages/db/migrate.ts",
+    "migrate": "bun packages/db/src/migrate.ts",
     "test": "turbo test",
-    "test:integration": "INTEGRATION=1 WITH_WORKER=1 bun test packages/core/integration.test.ts"
+    "test:integration": "INTEGRATION=1 WITH_WORKER=1 bun test apps/api/test/integration.test.ts"
+  },
+  "dependencies": {
+    "effect": "4.2.1"
   },
   "devDependencies": {
     "@biomejs/biome": "latest",
@@ -22,6 +25,7 @@
     "@types/react": "latest",
     "@types/react-dom": "latest",
     "drizzle-kit": "latest",
+    "portless": "^0.19.0",
     "turbo": "latest",
     "typescript": "latest",
     "ultracite": "latest"

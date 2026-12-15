@@ -1,0 +1,32 @@
+import { expect, test } from "bun:test";
+import { ConfigProvider, Effect } from "effect";
+import { authSettings } from "../src/settings";
+
+const settings = (values: Record<string, string>) =>
+  Effect.provideService(
+    authSettings,
+    ConfigProvider.ConfigProvider,
+    ConfigProvider.fromEnvRecord(values)
+  );
+
+test("web config rejects unsafe origins and incomplete mail settings", () => {
+  const local = {
+    PUBLIC_URL: "http://localhost:43170",
+    AUTH_SECRET: "x".repeat(32),
+  };
+  expect(Effect.runSync(settings(local)).recovery).toBe(false);
+
+  for (const origin of [
+    "http://example.org",
+    "https://example.org/path",
+    "ftp://localhost",
+  ]) {
+    const exit = Effect.runSyncExit(settings({ ...local, PUBLIC_URL: origin }));
+    expect(exit._tag).toBe("Failure");
+  }
+
+  const smtp = { ...local, SMTP_URL: "smtp://localhost:1025" };
+  expect(Effect.runSyncExit(settings(smtp))._tag).toBe("Failure");
+  const mail = settings({ ...smtp, MAIL_FROM: "user@example.org" });
+  expect(Effect.runSync(mail).recovery).toBe(true);
+});

@@ -1,0 +1,45 @@
+<svg viewBox="0 0 320 333" xmlns="http://www.w3.org/2000/svg">
+  <title>Wave motion</title>
+  <pattern height="13" id="grid" patternUnits="userSpaceOnUse" width="13">
+    <rect fill="#fcfbf6" height="13" stroke="#dde5ee" width="13" />
+  </pattern>
+  <rect fill="url(#grid)" height="100%" width="100%" />
+  <g
+    fill="#24375d"
+    font-family="cursive"
+    font-size="19"
+    transform="rotate(-2 160 160)"
+  >
+    <text font-size="28" x="25" y="40">Wave motion</text>
+    <path
+      d="M24 46 Q80 42 152 46"
+      fill="none"
+      stroke="#7195c9"
+      stroke-width="2"
+    />
+    <text x="25" y="77">y(x,t) = A sin(kx − ωt)</text>
+    <path
+      d="M22 168H299l-6 -4m6 4 -6 4M39 228V102l-4 6m4 -6 4 6"
+      fill="none"
+      stroke="#253252"
+    />
+    <path
+      d="M39 168 Q71 70 103 168 T167 168 T231 168 T295 168"
+      fill="none"
+      stroke="#285bb0"
+      stroke-width="2.3"
+    />
+    <path
+      d="M71 121V99H199V121M71 121V168"
+      fill="none"
+      stroke="#ac5253"
+      stroke-dasharray="4 3"
+    />
+    <text fill="#ac5253" x="131" y="95">λ</text>
+    <text fill="#ac5253" x="75" y="153">A</text>
+    <text x="28" y="262">λ = wavelength</text>
+    <text x="28" y="293">A = amplitude</text>
+    <rect fill="#fbe8a3" height="41" opacity=".8" width="93" x="196" y="249" />
+    <text font-size="23" x="205" y="277">v = f · λ</text>
+  </g>
+</svg>

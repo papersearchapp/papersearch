@@ -5,12 +5,15 @@
     "scheme": "papersearch",
     "userInterfaceStyle": "automatic",
     "version": "1.0.0",
-    "ios": { "bundleIdentifier": "app.papersearch.mobile" },
+    "ios": {
+      "bundleIdentifier": "app.papersearch.mobile"
+    },
     "android": {
       "package": "app.papersearch.mobile",
       "blockedPermissions": ["android.permission.RECORD_AUDIO"]
     },
     "plugins": [
+      "expo-router",
       "expo-secure-store",
       "expo-localization",
       [

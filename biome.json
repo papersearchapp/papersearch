@@ -3,6 +3,7 @@
   "files": {
     "includes": [
       "!!**/dist",
+      "!!**/.output",
       "!!**/.expo",
       "!!**/.turbo",
       "!!**/.tanstack",
@@ -14,7 +15,9 @@
   },
   "linter": {
     "rules": {
-      "complexity": { "noExcessiveCognitiveComplexity": "off" },
+      "complexity": {
+        "noExcessiveCognitiveComplexity": "off"
+      },
       "style": {
         "noMagicNumbers": "off",
         "noParameterProperties": "off",
@@ -31,9 +34,28 @@
         "useTopLevelRegex": "off",
         "noJsxPropsBind": "off"
       },
-      "suspicious": { "noLeakedRender": "off", "useBaseline": "off" },
-      "correctness": { "useImageSize": "off" }
+      "suspicious": {
+        "noLeakedRender": "off",
+        "useBaseline": "off"
+      },
+      "correctness": {
+        "useImageSize": "off"
+      }
     }
   },
-  "javascript": { "globals": ["Bun", "__DEV__"] }
+  "javascript": {
+    "globals": ["Bun", "__DEV__"]
+  },
+  "overrides": [
+    {
+      "includes": ["**/src/error.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noExcessiveClassesPerFile": "off"
+          }
+        }
+      }
+    }
+  ]
 }

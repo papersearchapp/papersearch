@@ -1,3 +1,0 @@
-# Architecture
-
-Browsers use same-origin TanStack Start server routes. Expo calls Hono. Both run the same Effect services and Better Auth against Postgres. Owner grants are explicit and invitations require a matching account address and a privately shared code for unverified accounts. Postgres records upload intent and queue state. Private S3 objects use authenticated encryption bound to object paths. Redis jobs carry opaque IDs. A dedicated worker runs native parsers and optional local models in a credential-free subprocess. Page and semantic checkpoints allow retries. Searchable text and derived indexes are readable to database operators. Encrypt volumes and backups and isolate service networks.

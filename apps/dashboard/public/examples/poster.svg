@@ -1,0 +1,19 @@
+<svg viewBox="0 0 320 346" xmlns="http://www.w3.org/2000/svg">
+  <title>Bauhaus</title>
+  <rect fill="#eee8d8" height="100%" width="100%" />
+  <text
+    font-family="Arial"
+    font-size="67"
+    font-weight="bold"
+    letter-spacing="-4"
+    x="18"
+    y="66"
+  >
+    Bauhaus
+  </text>
+  <text font-size="14" x="23" y="91">1919 — 1933</text>
+  <circle cx="109" cy="210" fill="#d94828" r="90" />
+  <path d="M170 107H300V324H170Z" fill="#243f75" />
+  <path d="M20 324L170 132V324Z" fill="#222" />
+  <circle cx="235" cy="259" fill="#efb332" r="65" />
+</svg>
