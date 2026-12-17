@@ -1,4 +1,13 @@
 @import "tailwindcss";
+@source "../../../packages/ui/src/dropdown-menu.tsx";
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-line: var(--line);
+  --color-sub: var(--muted);
+  --color-brand: light-dark(#b7370f, #ff956b);
+}
 
 #home-logo svg {
   width: 100%;

@@ -43,6 +43,8 @@
   "encryption_text": "Papersearch verschlüsselt Originaldateien vor dem Speichern. Sichere den Schlüssel, damit du die Dateien nach einer Wiederherstellung lesen kannst.",
   "pricing": "Preise",
   "pricing_text": "Papersearch läuft auf deiner eigenen Infrastruktur. Die Hostingkosten hängen von Speicherplatz, Backups und der Rechenleistung für Texterkennung und lokale Modelle ab.",
+  "register": "Registrieren",
+  "start_options": "Weitere Startoptionen",
   "login": "Anmelden",
   "get_started": "Loslegen"
 }

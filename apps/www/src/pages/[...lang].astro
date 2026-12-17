@@ -4,6 +4,7 @@ import { NavigationMenu } from "../NavigationMenu";
 import { navigation, pages } from "../navigation";
 import { m } from "../paraglide/messages.js";
 import { baseLocale, locales } from "../paraglide/runtime.js";
+import { StartMenu } from "../StartMenu";
 import "../style.css";
 
 export function getStaticPaths() {
@@ -23,6 +24,11 @@ export function getStaticPaths() {
 const { locale: language, page } = Astro.props;
 const nav = navigation(language);
 const options = { locale: language };
+const dashboard =
+  import.meta.env.PUBLIC_URL ?? "https://dashboard.papersearch.localhost";
+const signup = new URL(dashboard);
+signup.searchParams.set("mode", "signup");
+const hosting = "https://github.com/papersearchapp/papersearch/blob/HEAD/GUIDE.md#hosting";
 const title = page ? m[page]({}, options) : undefined;
 ---
 
@@ -49,6 +55,13 @@ const title = page ? m[page]({}, options) : undefined;
         {m.hero_scan({}, options)}{" "}
         <span class="block">{m.hero_find({}, options)}</span>
       </h1>
+      <div class="mt-9 flex font-medium">
+        <StartMenu client:load label={m.get_started({}, options)} optionsLabel={m.start_options({}, options)} links={[
+          {action: "register", href: signup.href, title: m.register({}, options)},
+          {action: "login", href: dashboard, title: m.login({}, options)},
+          {action: "hosting", href: hosting, title: m.hosting({}, options)},
+        ]} />
+      </div>
     </main>}
     {page && <main class="mx-auto max-w-3xl px-6 py-24">
       <h1 class="text-5xl font-medium tracking-tight">{title}</h1>

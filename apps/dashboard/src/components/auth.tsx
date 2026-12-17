@@ -22,9 +22,11 @@ export function Brand() {
 }
 
 export function Login({ recovery }: { recovery: boolean }) {
-  const token = new URLSearchParams(location.search).get("token");
+  const params = new URLSearchParams(location.search);
+  const token = params.get("token");
+  const initialMode = params.get("mode") === "signup" ? "signup" : "signin";
   const [mode, set] = useState<"signin" | "signup" | "reset" | "forgot">(
-    recovery && token ? "reset" : "signin"
+    recovery && token ? "reset" : initialMode
   );
 
   const [status, notify] = useState("");
