@@ -34,6 +34,7 @@
   "disabled": "Chat is unavailable. Your files stay on this server.",
   "ask": "Ask about your documents…",
   "warning": "This dashboard is optimized for desktop. Use the app to scan on mobile.",
+  "language": "Language",
   "theme": "Switch theme",
   "signin": "Sign in",
   "welcome": "Welcome back",

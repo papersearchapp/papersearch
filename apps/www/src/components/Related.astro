@@ -1,0 +1,63 @@
+---
+import type { FeaturePage } from "../navigation";
+import ProcessDrawing from "../ProcessDrawing.astro";
+import { m } from "../paraglide/messages.js";
+import type { Locale } from "../paraglide/runtime.js";
+import PaperDrawing from "./PaperDrawing.astro";
+
+interface Props {
+  compact?: boolean;
+  illustrated?: boolean;
+  locale: Locale;
+  pages: readonly FeaturePage[];
+}
+const { pages, locale } = Astro.props;
+const paths = {
+  search:
+    "M20 6H58L70 18V40M58 6V18H70M20 6V74H48M29 27H55M29 34H45M29 41H40M69 54A13 13 0 1 1 43 54A13 13 0 1 1 69 54M65 64L77 76",
+  dates:
+    "M9 15H71V70H9ZM9 29H71M22 8V21M58 8V21M19 39H26M36 39H43M53 39H60M19 50H26M36 50H43M19 61H26M36 61H43M50 46H63V55H50Z",
+  scan: "M21 5H59V75H21ZM35 10H45M35 69H45M27 29V21H35M45 21H53V29M27 47V55H35M45 55H53V47M31 32H49M31 38H49M31 44H44",
+  upload: "M10 51V68H70V51M40 53V10M23 27L40 10L57 27M20 60H60",
+  review:
+    "M16 6H54L66 18V74H16ZM54 6V18H66M25 25H48M25 32H54M25 39H43M31 55L39 63L55 47",
+  spaces:
+    "M7 25V10H20L26 15H36V30H7ZM44 30V15H54L59 20H73V35H44ZM21 30V44H58V35M40 44V58M28 58H52V73H28Z",
+  privacy:
+    "M9 10H71V28H9ZM9 31H71V49H9ZM9 52H71V70H9ZM16 19H31M16 40H31M16 61H31M57 19H63M57 40H63M57 61H63",
+  access:
+    "M5 33H19V47H5ZM19 40H35V17H59M35 40V63H59M59 10H73V24H59ZM59 56H73V70H59ZM42 39L48 45L61 32",
+  encryption:
+    "M15 32H65V71H15ZM25 32V22A15 15 0 0 1 55 22V32M40 54V62M45 49A5 5 0 1 1 35 49A5 5 0 1 1 45 49",
+  pricing: "M8 69H72M12 61V39H24V61ZM34 61V12H46V61ZM56 61V27H68V61Z",
+};
+---
+<nav aria-label={m.more_topics({}, {locale})} class:list={["mt-20 md:mt-32", {compact:Astro.props.compact}]}>
+  <h2 class="mb-8 text-3xl font-medium tracking-tight md:text-4xl">{m.more_topics({}, {locale})}</h2>
+  <div class="grid gap-3 md:grid-cols-3 md:gap-5">
+    {pages.map((page, i) => <a href={`/${page}/`} class="group grid items-center gap-4 rounded-2xl border border-line p-5 hover:bg-(--hover) md:p-6">
+      <span class="hidden font-mono text-sm text-sub md:block">0{i+1}</span>
+      {Astro.props.illustrated ? <div class="h-16 w-20 justify-self-center motion-safe:transition-transform motion-safe:group-hover:-translate-y-1 md:h-36 md:w-44">
+        {page==="upload" || page==="privacy" ? <ProcessDrawing step={page==="upload" ? 0 : "private"}/> : <PaperDrawing {page}/>}
+      </div> : <svg aria-hidden="true" class="size-12 justify-self-center text-sub group-hover:text-brand motion-safe:transition-transform motion-safe:group-hover:-translate-y-1 md:my-7 md:size-20" viewBox="0 0 80 80" fill="none" stroke="currentColor">
+        <path d={paths[page]} vector-effect="non-scaling-stroke"/>
+      </svg>}
+      <span class="flex items-center justify-between gap-2 text-lg font-medium leading-tight tracking-tight md:text-xl">
+        {m[page]({}, {locale})}
+        <span aria-hidden="true" class="text-sub group-hover:text-brand">→</span>
+      </span>
+    </a>)}
+  </div>
+</nav>
+<style>
+  .compact a { display:grid; grid-template-columns:2.5rem minmax(0,1fr); grid-template-rows:auto; border:0; border-radius:0; border-top:1px solid var(--line); padding:1.35rem .5rem; }
+  .compact a > span:first-child {display:none;}
+  .compact a > span:last-child {align-self:center;}
+  .compact svg {width:2.5rem;height:2.5rem;margin:0;}
+  a { grid-template-rows: auto auto 1fr; overflow-wrap: anywhere; hyphens:auto; }
+  a span:last-child { align-self: end; }
+  @media(max-width:767px) {
+    a { grid-template-rows: auto; grid-template-columns: auto 1fr; }
+    a span:last-child { align-self: center; }
+  }
+</style>

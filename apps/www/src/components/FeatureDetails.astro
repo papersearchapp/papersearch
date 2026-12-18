@@ -1,0 +1,79 @@
+---
+import { IconCamera, IconFolder, IconPhoto } from "@tabler/icons-react";
+import { features } from "../features";
+import type { FeaturePage } from "../navigation";
+import { m } from "../paraglide/messages.js";
+import type { Locale } from "../paraglide/runtime.js";
+import PaperDrawing from "./PaperDrawing.astro";
+
+interface Props {
+  locale: Locale;
+  page: Exclude<FeaturePage, "upload" | "access" | "review">;
+}
+const { page, locale } = Astro.props;
+const t = (id: keyof typeof m) => m[id]({}, { locale });
+const { steps } = features[page];
+const icons = [IconFolder, IconCamera, IconPhoto];
+const technology = ["MinIO", "PostgreSQL", "E5 · Qwen"];
+const showDrawing =
+  page === "search" || page === "spaces" || page === "pricing";
+---
+<section class:list={[page,{illustrated: showDrawing}]}>
+  <div class="heading">
+    <h2>{t(`${page}_heading`)}</h2>
+    {(page==="search" || page==="scan" || page==="spaces") && <p class="mt-4 max-w-xl text-lg leading-relaxed text-sub">{t(`${page}_text`)}</p>}
+    {showDrawing && <div class="drawing"><PaperDrawing {page}/></div>}
+  </div>
+  {page==="privacy" ? <div class="systems">
+    {steps.map(([title,detail],i)=><details name="system" open={i===0}>
+      <summary><span>{t(title)}</span><small>{technology[i]}</small></summary>
+      <p>{t(detail)}</p>
+    </details>)}
+  </div> : <div class="items">
+    {steps.map(([title,detail],i)=>{
+      const Icon = icons[i];
+      return <article>
+        {page==="scan" ? <Icon size={34} stroke={1.4} className="mb-6 text-brand"/> :
+          <span class="index">{page==="dates" ? ["04","15","PDF"][i] : `0${i+1}`}</span>}
+        <div><h3>{t(title)}</h3><p>{t(detail)}</p></div>
+      </article>
+    })}
+  </div>}
+</section>
+<style>
+  section {display:grid;gap:clamp(2rem,4vw,4rem);}
+  h2 { font-size:clamp(2rem,3.4vw,3rem); line-height:1.1; font-weight:500; text-wrap:balance; letter-spacing:-.03em; overflow-wrap:anywhere; hyphens:auto; }
+  article { border-top:1px solid var(--line); padding-block:1.5rem; }
+  h3,summary {font-size:clamp(1.25rem,2vw,1.55rem); font-weight:500; line-height:1.2; letter-spacing:-.02em;}
+  article p,details p { color:var(--muted); line-height:1.6; margin-top:.7rem; font-size:1.08rem; }
+  .index {display:block; font: .9rem ui-monospace,monospace; color:light-dark(#b7370f,#ff956b);}
+  .illustrated article { display:grid; grid-template-columns:2.6rem minmax(0,1fr); align-items:baseline; }
+  .drawing {width:min(60%,16rem); margin:2rem auto 0;}
+  .dates .index { font-size:2rem; margin-bottom:1.25rem; }
+  .dates article { position:relative; border-color:var(--muted); }
+  .dates article::before { content:""; position:absolute; top:-.4rem; width:.75rem; height:.75rem; background:var(--surface); border-radius:50%; border:2px solid var(--muted); }
+  .dates article:nth-child(2)::before { border-color:#f47628; background:#f47628; }
+  .encryption .index {font-size:2.5rem; margin-bottom:1rem;}
+  .scan article { border:0; border-radius:1.4rem; background:var(--hover); padding:clamp(1.5rem,3vw,2.4rem); }
+  .scan .items {display:grid;gap:1rem;}
+  .systems details { border-top:1px solid var(--line); padding-block:1.5rem; }
+  .systems details[open] {border-color:#f47628;}
+  summary { display:flex; flex-wrap:wrap; align-items:center; gap:1rem; cursor:pointer; }
+  summary small { margin-left:auto; font: .9rem ui-monospace,monospace; color:var(--muted); }
+  summary::after { content:"+"; }
+  [open] summary::after { content:"−"; }
+  @media(min-width:800px) {
+    .illustrated,.privacy { grid-template-columns:minmax(0,.9fr) minmax(0,1fr);gap:8%; }
+    .spaces .heading { order:2; }
+    .scan .heading {display:grid;grid-template-columns:1fr 1fr;gap:2rem;}
+    .scan .heading p {margin:0;}
+    section:not(.illustrated) .items { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .dates article { padding-right:2rem; }
+    .encryption .items { gap:2rem; }
+  }
+  @media(max-width:799px) {
+    .drawing {display:none;}
+    .dates article {padding-left:2rem; border-top:0; border-left:1px solid var(--line); margin-left:.5rem;}
+    .dates article::before {top:2.3rem;left:-.4rem;}
+  }
+</style>

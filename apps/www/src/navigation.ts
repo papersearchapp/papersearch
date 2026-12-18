@@ -4,8 +4,7 @@ import type { Locale } from "./paraglide/runtime.js";
 
 export const pendingPages = ["imprint", "brand", "trust"] as const;
 
-export const pages = [
-  ...pendingPages,
+export const featurePages = [
   "search",
   "dates",
   "scan",
@@ -17,7 +16,20 @@ export const pages = [
   "encryption",
   "pricing",
 ] as const;
+export const pages = [...pendingPages, ...featurePages] as const;
+export type FeaturePage = (typeof featurePages)[number];
 type Page = (typeof pages)[number];
+
+export function isFeaturePage(page: Page): page is FeaturePage {
+  return featurePages.some((slug) => slug === page);
+}
+
+export const docsRoot = (
+  import.meta.env.PUBLIC_DOCS_URL ??
+  (import.meta.env.DEV
+    ? "https://docs.papersearch.localhost"
+    : "https://docs.papersearch.app")
+).replace(/\/+$/u, "");
 
 export function navigation(locale: Locale) {
   const home = "/";
@@ -26,15 +38,9 @@ export function navigation(locale: Locale) {
     title: label(page),
     href: `${home}${page}/`,
   });
-  const root = (
-    import.meta.env.PUBLIC_DOCS_URL ??
-    (import.meta.env.DEV
-      ? "https://docs.papersearch.localhost"
-      : "https://docs.papersearch.app")
-  ).replace(/\/+$/u, "");
   const guide = (key: keyof typeof m, path: string) => ({
     title: label(key),
-    href: root + path,
+    href: docsRoot + path,
   });
   const models = guide("models", "/models/");
   const hosting = guide("hosting", "/hosting/");
@@ -69,7 +75,7 @@ export function navigation(locale: Locale) {
           title: label("project"),
           links: [
             { title: "GitHub ↗", href: repository },
-            guide("issues", "/project/#issue-tracker"),
+            { title: `${label("issues")} ↗`, href: `${repository}/issues` },
           ],
         },
       ],

@@ -1,0 +1,48 @@
+---
+import { IconFileText, IconLock, IconLockOpen } from "@tabler/icons-react";
+import { m } from "../paraglide/messages.js";
+import type { Locale } from "../paraglide/runtime.js";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = (id: keyof typeof m) => m[id]({}, { locale });
+---
+<section class="check">
+  <div>
+    <h2 class="mb-4 text-3xl font-medium tracking-tight md:text-4xl">{t("access_heading")}</h2>
+    <p class="mb-6 text-sub">{t("sample_access")}</p>
+    {(["signed_in","in_team","in_space"] as const).map((id,i)=>
+      <label class="flex cursor-pointer items-center justify-between gap-6 border-t border-line py-5">
+        {t(id)}
+        <input type="checkbox" class="sr-only" checked={i!==1}/>
+        <span class="switch"></span>
+      </label>)}
+  </div>
+  <div class="response" aria-live="polite">
+    <div class="file">
+      <IconFileText size={22} />{t("board_invoice")}-042.pdf
+    </div>
+    <div class="trace"></div>
+    <div class="refused"><IconLock size={56} stroke={1.4}/>{t("denied")}</div>
+    <div class="allowed"><IconLockOpen size={56} stroke={1.4}/>{t("allowed")}</div>
+  </div>
+</section>
+<style>
+  .check { display:grid; gap:2rem; align-items:center; }
+  .switch { background:var(--line); padding:4px; border-radius:2rem; width:3.25rem; flex-shrink:0; }
+  .switch::after { content:""; display:block; width:1.35rem; height:1.35rem; border-radius:100%; background:var(--surface); box-shadow:0 1px 3px #0002; }
+  input:checked + .switch { background:var(--ink); }
+  input:checked + .switch::after { transform:translateX(calc(1.9rem - 8px)); }
+  input:focus-visible + .switch { outline:2px solid #ee6f21; outline-offset:3px; }
+  .response { --signal:light-dark(#b7370f,#ff956b); display:grid; align-content:center; justify-items:center; padding:2.5rem 1rem; border-radius:1.5rem; background:radial-gradient(var(--line) 1px, transparent 1px) center / 16px 16px; border:1px solid var(--line); }
+  .check:not(:has(input:not(:checked))) .response { --signal:light-dark(#146044,#91d9b8); }
+  .file { display:flex; align-items:center; gap:.6rem; padding:.9rem 1.3rem; background:var(--surface); border-radius:1rem; border:1px solid var(--line); }
+  .trace { height:4rem; border-left:2px dashed var(--signal); }
+  .allowed,.refused {display:grid; justify-items:center; gap:1.2rem; font-size:clamp(1.5rem,3vw,2.4rem); letter-spacing:-.03em; color:var(--signal); text-align:center; }
+  .check:has(input:not(:checked)) .allowed,.check:not(:has(input:not(:checked))) .refused {display:none;}
+  @media(min-width:800px){ .check {grid-template-columns:1fr 1.1fr; gap:8%;} .response{min-height:26rem;} }
+  @media(prefers-reduced-motion:no-preference) { .switch::after {transition:transform .18s;} .allowed,.refused {animation:unlock .28s;} }
+  @keyframes unlock {from { opacity:0; transform:translateY(.4rem); }}
+</style>

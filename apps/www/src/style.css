@@ -2,6 +2,8 @@
 @source "../../../packages/ui/src/dropdown-menu.tsx";
 @source "../../../packages/ui/src/document-grid.tsx";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme inline {
   --color-surface: var(--surface);
   --color-ink: var(--ink);
@@ -18,6 +20,7 @@
 }
 
 :root {
+  --papersearch-logo-filter: none;
   --surface: #fff;
   --ink: #181817;
   --muted: #6b6966;
@@ -26,18 +29,18 @@
   --gutter: clamp(20px, 4.5vw, 96px);
   font-family: Allo, sans-serif;
   color: var(--ink);
+  color-scheme: light;
   background: var(--surface);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --surface: #10100f;
-    --ink: #faf9f7;
-    --muted: #aaa9a5;
-    --line: #30302e;
-    --hover: #262624;
-    color-scheme: dark;
-  }
+:root[data-theme="dark"] {
+  --surface: #10100f;
+  --ink: #faf9f7;
+  --muted: #aaa9a5;
+  --line: #30302e;
+  --hover: #262624;
+  --papersearch-logo-filter: invert(1);
+  color-scheme: dark;
 }
 
 header {
@@ -705,7 +708,6 @@ header {
 }
 .demo-pin[aria-pressed="true"] {
   color: light-dark(#b7370f, #ffa078);
-  color-scheme: light dark;
 }
 .demo [data-list="true"] .demo-art {
   flex: none;
@@ -805,14 +807,12 @@ header {
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  .demo {
-    --ink: #e0dfdc;
-    color: var(--ink);
-  }
-  .demo .masonry .demo-caption {
-    color: var(--ink);
-  }
+:root[data-theme="dark"] .demo {
+  --ink: #e0dfdc;
+  color: var(--ink);
+}
+:root[data-theme="dark"] .demo .masonry .demo-caption {
+  color: var(--ink);
 }
 
 .demo-stage {
@@ -838,10 +838,8 @@ header {
     display: none;
   }
 }
-@media (prefers-color-scheme: dark) {
-  .demo-stage::before {
-    filter: brightness(0.44) saturate(0.8);
-  }
+:root[data-theme="dark"] .demo-stage::before {
+  filter: brightness(0.44) saturate(0.8);
 }
 .demo [data-highlight="true"] {
   color: light-dark(#a7340e, #ffae88);

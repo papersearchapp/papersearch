@@ -1,0 +1,66 @@
+---
+import { IconFolder, IconUsers } from "@tabler/icons-react";
+import { m } from "../paraglide/messages.js";
+import type { Locale } from "../paraglide/runtime.js";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = (id: keyof typeof m) => m[id]({}, { locale });
+const folders = [
+  {
+    title: t("personal"),
+    people: "Alex",
+    files: [t("library_lease"), t("board_statement")],
+  },
+  {
+    title: t("shop"),
+    people: "Alex + Sam",
+    files: [t("library_bike"), t("library_receipt"), t("board_invoice")],
+  },
+];
+---
+<div class="folders">
+  <p class="mx-auto mb-6 max-w-lg text-center text-lg">{t("sample_switch")}</p>
+  <div class="tabs">
+    {folders.map(({title},i)=><label>
+      <input class="sr-only" type="radio" name="space" value={i} checked={i===1}/>
+      <span><IconFolder size={20}/>{title}</span>
+    </label>)}
+  </div>
+  <div aria-live="polite">
+    {folders.map(({people,files})=><div class="folder">
+      <div class="flex items-center justify-center gap-2 text-sm font-medium"><IconUsers size={18}/>{t("members")} · {people}</div>
+      <div class="documents">
+        {files.map((file,i)=><div class="sheet" style={`--angle:${(i-(files.length-1)/2)*7}deg;--delay:${i*50}ms`}>
+          <svg aria-hidden="true" fill="none" viewBox="0 0 120 135">
+            <path d="M12 15H54" stroke={["#4a79ab","#ec6d29","#648d6f"][i]} stroke-width="8"/>
+            <path d="M12 33H95M12 41H78M12 55H108M12 65H108M12 75H108M12 85H76M12 112H40" stroke="#cbc8c0" stroke-width="3"/>
+            <path d="M60 115Q93 80 74 115Q94 101 88 114L107 111" stroke="#386ebc" stroke-width="2"/>
+          </svg>
+          {file}
+        </div>)}
+      </div>
+    </div>)}
+  </div>
+</div>
+<style>
+  .folders { width:min(100%,46rem); margin-inline:auto; }
+  .tabs {display:flex; align-items:end; gap:.3rem;}
+  label span {display:flex; align-items:center; justify-content:center; gap:.5rem; background:var(--hover); border-radius:1rem 1rem 0 0; padding:1rem clamp(.8rem,4vw,2.4rem); cursor:pointer; font-weight:500; }
+  label:hover span {text-decoration:underline;}
+  input:focus-visible + span {outline:2px solid #ef7426; outline-offset:2px;}
+  .folder { padding:2rem .5rem; border-radius:0 1.5rem 1.5rem; overflow:hidden; }
+  .folder:first-child, [value="0"]:checked + span { background:light-dark(#dce9f9,#243c55); }
+  .folder:last-child, [value="1"]:checked + span { background:light-dark(#ffe0b6,#563516); }
+  .folders:has([value="0"]:checked) .folder:last-child,.folders:has([value="1"]:checked) .folder:first-child {display:none;}
+  .documents {display:flex; justify-content:center; margin:2.5rem auto 1rem; }
+  .sheet { width:32%; max-width:10rem; margin-inline:-.4%; padding:.45rem; border-radius:.3rem; background:#fff; color:#272421; text-align:center; font-size:clamp(.65rem,1.5vw,.9rem); overflow-wrap:anywhere; box-shadow:0 8px 18px #2418001a; rotate:var(--angle); }
+  .sheet svg { width:100%; margin-bottom:.5rem; }
+  @media(prefers-reduced-motion:no-preference) {
+    .sheet { animation:file .38s var(--delay) backwards; transition:translate .2s; }
+    .sheet:hover { translate:0 -.8rem; }
+  }
+  @keyframes file {from {opacity:0;transform:translateY(25%);}}
+</style>

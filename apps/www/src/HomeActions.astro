@@ -1,0 +1,35 @@
+---
+import { repository } from "./github";
+import { m } from "./paraglide/messages.js";
+import type { Locale } from "./paraglide/runtime.js";
+import { StartMenu } from "./StartMenu";
+
+interface Props {
+  centered?: boolean;
+  count?: string | number;
+  dashboard: string;
+  guide?: string;
+  hosting: string;
+  locale: Locale;
+}
+const { locale, dashboard, hosting, count, centered } = Astro.props;
+const options = { locale };
+const signup = new URL(dashboard);
+signup.searchParams.set("mode", "signup");
+---
+      <div class:list={["mt-9 flex flex-wrap gap-3 text-[15px] font-medium sm:mt-12 sm:text-base", centered ? "justify-center" : "min-[961px]:justify-center"]}>
+        <StartMenu client:load label={m.get_started({}, options)} optionsLabel={m.start_options({}, options)} links={[
+          {action: "register", href: signup.href, title: m.register({}, options)},
+          {action: "login", href: dashboard, title: m.login({}, options)},
+          {action: "hosting", href: hosting, title: m.hosting({}, options)},
+        ]} />
+        <a href={Astro.props.guide ?? repository} class="flex h-12 items-center gap-2 rounded-full bg-(--hover) px-4 hover:bg-(--line) sm:px-5">
+          {Astro.props.guide ? m.docs({}, options) : "GitHub"}
+          {count !== undefined && <span class="flex items-center gap-1 text-sm tabular-nums">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1Z" />
+            </svg>
+            {count}
+          </span>}
+        </a>
+      </div>

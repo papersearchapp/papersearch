@@ -1,12 +1,18 @@
 ---
 import Brand from "@papersearch/ui/Brand.astro";
+import { siteThemeScript } from "@papersearch/ui/site-theme";
+import { Moon, Sun } from "lucide-react";
+import FeaturePage from "../components/FeaturePage.astro";
+import ProjectPage from "../components/ProjectPage.astro";
 import { DashboardPreview } from "../DashboardPreview";
 import Features from "../Features.astro";
 import FooterBoard from "../FooterBoard.astro";
-import { repository, stars } from "../github";
+import { stars } from "../github";
+import HomeActions from "../HomeActions.astro";
+import Hosting from "../Hosting.astro";
 import { LanguageMenu } from "../LanguageMenu";
 import { NavigationMenu } from "../NavigationMenu";
-import { navigation, pages, pendingPages } from "../navigation";
+import { isFeaturePage, navigation, pages, pendingPages } from "../navigation";
 import PaperLibrary from "../PaperLibrary.astro";
 import { m } from "../paraglide/messages.js";
 import {
@@ -16,7 +22,6 @@ import {
   isLocale,
   locales,
 } from "../paraglide/runtime.js";
-import { StartMenu } from "../StartMenu";
 import UploadProcess from "../UploadProcess.astro";
 import "../style.css";
 
@@ -56,8 +61,6 @@ const languages = locales.map((locale) => ({
 const options = { locale: language };
 const dashboard =
   import.meta.env.PUBLIC_URL ?? "https://dashboard.papersearch.localhost";
-const signup = new URL(dashboard);
-signup.searchParams.set("mode", "signup");
 const hosting = nav.hosting.href;
 const count = page ? undefined : await stars;
 const title = page ? m[page]({}, options) : undefined;
@@ -67,6 +70,8 @@ const title = page ? m[page]({}, options) : undefined;
 <html lang={language}>
   <head>
     <meta charset="UTF-8" />
+    <script is:inline set:html={siteThemeScript()} />
+    {page && <meta name="description" content={m[`${page}_text`]({}, options)} />}
     {pendingPages.some(slug => slug === page) && <meta name="robots" content="noindex" />}
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -126,36 +131,35 @@ const title = page ? m[page]({}, options) : undefined;
           {m.hero_find_object({}, options)}
         </span>
       </h1>
-      <div class="mt-9 flex flex-wrap min-[961px]:justify-center gap-3 text-[15px] font-medium sm:mt-12 sm:text-base">
-        <StartMenu client:load label={m.get_started({}, options)} optionsLabel={m.start_options({}, options)} links={[
-          {action: "register", href: signup.href, title: m.register({}, options)},
-          {action: "login", href: dashboard, title: m.login({}, options)},
-          {action: "hosting", href: hosting, title: m.hosting({}, options)},
-        ]} />
-        <a href={repository} class="flex h-12 items-center gap-2 rounded-full bg-(--hover) px-4 hover:bg-(--line) sm:px-5">
-          GitHub
-          {count !== undefined && <span class="flex items-center gap-1 text-sm tabular-nums">
-            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-              <path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1Z" />
-            </svg>
-            {count}
-          </span>}
-        </a>
-      </div>
+      <HomeActions locale={language} {dashboard} {hosting} {count} />
     <DashboardPreview client:visible language={language} />
     <Features locale={language} />
     <UploadProcess locale={language} />
-    <PaperLibrary locale={language} />
+    <Hosting locale={language} {hosting} />
+    <PaperLibrary locale={language}>
+      <HomeActions locale={language} {dashboard} {hosting} {count} centered />
+    </PaperLibrary>
     </main>}
-    {page && <main class="mx-auto max-w-3xl px-6 py-24">
-      <h1 class="text-3xl min-[961px]:text-5xl font-medium tracking-tight">{title}</h1>
-      <p class="mt-6 text-xl leading-relaxed">{m[`${page}_text`]({}, options)}</p>
-    </main>}
+    {page && (isFeaturePage(page)
+      ? <FeaturePage {page} locale={language} {dashboard} {hosting} />
+      : <ProjectPage {page} locale={language} />)}
     <footer>
       <nav aria-label={m.footer_navigation({}, options)} class="footer-links">
         <div class="footer-brand">
           <Brand href={nav.home} placement="footer" />
-          <LanguageMenu client:load current={language} label={m.language({}, options)} languages={languages} />
+          <div class="flex flex-wrap items-center gap-2">
+            <LanguageMenu client:load current={language} label={m.language({}, options)} languages={languages} />
+            <button
+              type="button"
+              data-theme-toggle
+              aria-label={m.toggle_theme({}, options)}
+              title={m.toggle_theme({}, options)}
+              class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-line hover:bg-(--hover)"
+            >
+              <Sun aria-hidden="true" size={18} className="dark:hidden" />
+              <Moon aria-hidden="true" size={18} className="hidden dark:block" />
+            </button>
+          </div>
         </div>
         {nav.menus.slice(0, 2).map(menu => (
           <section>

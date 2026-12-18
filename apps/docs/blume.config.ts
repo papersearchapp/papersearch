@@ -1,3 +1,4 @@
+import { siteThemeScript } from "@papersearch/ui/site-theme";
 import { defineConfig } from "blume";
 
 const site = process.env.PUBLIC_DOCS_URL ?? "https://docs.papersearch.app";
@@ -8,6 +9,23 @@ export default defineConfig({
   description:
     "Papersearch is a self-hosted document library for scanning, searching and reviewing files with local OCR and workspace access controls.",
   deployment: { site },
+  integrations: [
+    {
+      name: "papersearch-theme",
+      hooks: {
+        "astro:config:setup"({ addWatchFile, command, injectScript }) {
+          // Blume watches this config, but the injected script lives in the UI package.
+          addWatchFile(new URL(import.meta.resolve("@papersearch/ui/site-theme")));
+          const home =
+            process.env.PUBLIC_WWW_URL ??
+            (command === "dev"
+              ? "https://papersearch.localhost"
+              : "https://papersearch.app");
+          injectScript("head-inline", siteThemeScript(home));
+        },
+      },
+    },
+  ],
   github: { owner: "papersearchapp", repo: "papersearch", dir: "apps/docs" },
   seo: {
     og: { logo: "/logo.svg" },
@@ -53,5 +71,5 @@ export default defineConfig({
       ],
     },
   },
-  theme: { accent: "orange" },
+  theme: { accent: "orange", mode: "system" },
 });

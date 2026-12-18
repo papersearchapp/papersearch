@@ -1,0 +1,79 @@
+---
+import { m } from "../paraglide/messages.js";
+import type { Locale } from "../paraglide/runtime.js";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = (id: keyof typeof m) => m[id]({}, { locale });
+const costs = ["local_server", "storage", "copies"] as const;
+---
+<section id="hosting-costs" hidden class="rounded-3xl bg-(--hover) p-6 lg:p-10">
+  <div>
+    <h2 class="text-3xl font-medium tracking-tight md:text-4xl">{t("monthly_costs")}</h2>
+    <p class="mt-4 max-w-md leading-relaxed text-sub">{t("costs_explainer")}</p>
+  </div>
+  <div class="mt-6">
+    {costs.map(cost => <label class="mb-3 flex items-center justify-between gap-2">
+      <span class="item">{t(cost)}</span>
+      <span class="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 text-sub focus-within:outline-2 focus-within:outline-orange-500">
+        <input id={cost} class="w-20 py-3 text-right text-ink tabular-nums md:w-28" inputmode="decimal" type="text" autocomplete="off" placeholder="—" aria-describedby="cost-error" /> €
+      </span>
+    </label>)}
+    <p id="cost-error" role="alert" hidden class="mb-4 text-brand">{t("monthly_error")}</p>
+    <div class="meter" aria-hidden="true">{costs.map(() => <i></i>)}</div>
+    <div class="flex flex-wrap items-baseline justify-between gap-2 font-medium">
+      {t("monthly_total")}
+      <output for={costs.join(" ")} class="text-2xl tabular-nums">—</output>
+    </div>
+    <div class="mt-2 flex flex-wrap justify-between gap-2 text-sub">{t("cost_year")}<span class="year tabular-nums">—</span></div>
+  </div>
+</section>
+<script>
+  const calculator = document.querySelector<HTMLElement>("#hosting-costs");
+  const total = calculator?.querySelector("output");
+  const error = calculator?.querySelector<HTMLElement>("#cost-error");
+  const year = calculator?.querySelector(".year");
+  if (calculator && total && year && error) {
+    const fields = [...calculator.querySelectorAll("input")];
+    const bars = calculator.querySelectorAll("i");
+    const euros = new Intl.NumberFormat(document.documentElement.lang, {style: "currency", currency: "EUR"});
+    const update = () => {
+      let cents = 0;
+      let valid = true;
+      for (const [i, field] of fields.entries()) {
+        const value = field.value.trim();
+        const [whole, fraction = ""] = value.split(/[.,]/);
+        const amount = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+        const accepted = !value || (/^(?:\d+(?:[.,]\d{0,2})?|[.,]\d{1,2})$/.test(value) && Number.isSafeInteger((cents + amount) * 12));
+        bars[i].style.flexGrow = String(accepted ? amount : 0);
+        field.setAttribute("aria-invalid", String(!accepted));
+        if (accepted) cents += amount;
+        else valid = false;
+      }
+      error.hidden = valid;
+      const show = valid && fields.some(field => field.value.trim());
+      total.value = show ? euros.format(cents / 100) : "—";
+      year.textContent = show ? euros.format(cents * 12 / 100) : "—";
+      calculator.toggleAttribute("data-invalid", !valid);
+    };
+    calculator.hidden = false;
+    calculator.addEventListener("input", update);
+    update();
+  }
+</script>
+<style>
+  label:first-child, i:first-child {--cost:#eb7427;}
+  label:nth-child(2), i:nth-child(2) {--cost:#628ac9;}
+  label:nth-child(3), i:nth-child(3) {--cost:#5c9d83;}
+  .item::before { content:""; display:inline-block; width:.65rem; height:.65rem; border-radius:50%; margin-right:.6rem; background:var(--cost); }
+  .meter {display:flex; margin:1.75rem 0; height:.75rem; background:var(--line); border-radius:1rem; overflow:hidden;}
+  i {background:var(--cost); flex-basis:0;}
+  [data-invalid] i {opacity:0;}
+  @media(prefers-reduced-motion:no-preference) {i {transition:flex-grow .25s ease-out;}}
+  #hosting-costs[hidden] { display:none; }
+  input:focus-visible { outline: none; }
+  label { overflow-wrap: anywhere; hyphens:auto; }
+  label:has([aria-invalid="true"]) > span:last-child { border-color:light-dark(#b7370f,#ff956b); }
+</style>

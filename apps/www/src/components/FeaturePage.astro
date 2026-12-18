@@ -1,0 +1,117 @@
+---
+import { IconChevronDown } from "@tabler/icons-react";
+import { features } from "../features";
+import HomeActions from "../HomeActions.astro";
+import type { FeaturePage } from "../navigation";
+import { docsRoot } from "../navigation";
+import { m } from "../paraglide/messages.js";
+import type { Locale } from "../paraglide/runtime.js";
+import AccessCheck from "./AccessCheck.astro";
+import DeadlineCalendar from "./DeadlineCalendar.astro";
+import FeatureDetails from "./FeatureDetails.astro";
+import HostingCosts from "./HostingCosts.astro";
+import InvoiceReview from "./InvoiceReview.astro";
+import Libraries from "./Libraries.astro";
+import LibrarySearch from "./LibrarySearch.astro";
+import PaperDrawing from "./PaperDrawing.astro";
+import Related from "./Related.astro";
+import Restore from "./Restore.astro";
+import Scanner from "./Scanner.astro";
+import Schematic from "./Schematic.astro";
+
+interface Props {
+  dashboard: string;
+  hosting: string;
+  locale: Locale;
+  page: FeaturePage;
+}
+const { page, locale, dashboard, hosting } = Astro.props;
+const { guide, questions, related } = features[page];
+const t = (id: keyof typeof m) => m[id]({}, { locale });
+const centered = page === "search" || page === "spaces";
+const split =
+  page === "dates" ||
+  page === "scan" ||
+  page === "encryption" ||
+  page === "pricing";
+const compact = page === "upload" || page === "review" || page === "access";
+---
+<main class="px-(--gutter)" data-page={page}>
+  <div class="mx-auto max-w-[1200px] pb-10">
+    <div class:list={["intro", {centered, split, compact}]}>
+      <div class="copy">
+        <h1>{t(page)}</h1>
+        <p class="headline">{t(`${page}_lead`)}</p>
+        {!compact && !centered && <p class="body">{page==="scan" ? t("sample_camera") : t(`${page}_text`)}</p>}
+        {split && <div class="flex">
+          <HomeActions {locale} {dashboard} {hosting} guide={`${docsRoot}/${guide}/`} />
+        </div>}
+      </div>
+      {compact && <p class="body">{t(`${page}_text`)}</p>}
+      {page==="dates" && <div><DeadlineCalendar {locale}/></div>}
+      {page==="scan" && <Scanner {locale}/>}
+      {page==="encryption" && <div class="vault"><PaperDrawing {page}/></div>}
+      {page==="pricing" && <HostingCosts {locale}/>}
+    </div>
+
+    {page==="search" && <LibrarySearch {locale}/>}
+    {page==="spaces" && <Libraries {locale}/>}
+    {page==="review" && <InvoiceReview {locale}/>}
+    {page==="access" && <AccessCheck {locale}/>}
+    {(page==="upload" || page==="privacy") && <Schematic {page} {locale}/>}
+    {page!=="review" && page!=="upload" && page!=="access" && <div class="block-space">
+      <FeatureDetails {page} {locale}/>
+    </div>}
+    {page==="encryption" && <div class="block-space"><Restore {locale}/></div>}
+    {!split && <div class="actions-row"><HomeActions {locale} {dashboard} {hosting} guide={`${docsRoot}/${guide}/`} centered={centered}/></div>}
+
+    <section class:list={["faq block-space", {narrow: centered || page==="pricing" || page==="review"}]}>
+      <h2 class="text-3xl font-medium tracking-tight md:text-4xl">{t("questions")}</h2>
+      <div>
+        {questions.map(question => (
+          <details class="group border-line not-last:border-b">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-6 text-lg font-medium tracking-tight hover:text-brand md:text-xl">
+              {t(question)}
+              <IconChevronDown aria-hidden="true" size={20} className="shrink-0 text-sub motion-safe:transition-transform group-open:rotate-180" />
+            </summary>
+            <p class="max-w-prose pb-7 pr-6 text-base leading-relaxed text-sub md:text-lg">{t(`${question}_answer`)}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+    <Related pages={related} {locale} illustrated={page==="search" || page==="spaces"} compact={page==="dates" || page==="scan" || page==="privacy" || page==="access"} />
+  </div>
+</main>
+<style>
+  .intro { padding-top:clamp(3rem,6vw,6rem); margin-bottom:clamp(2rem,4vw,4rem); }
+  .split,.compact { display:grid; gap:clamp(2rem,5vw,5rem); align-items:center; }
+  .centered { text-align:center; }
+  .copy { min-width:0; }
+  h1 { font-size:clamp(1rem,1.5vw,1.25rem); color:light-dark(#b7370f,#ff956b); font-weight:500; margin-bottom:1.1rem; }
+  .headline { font-size:clamp(2.4rem,5.1vw,4.7rem); line-height:1.05; letter-spacing:-.04em; font-weight:450; text-wrap:balance; overflow-wrap:anywhere; hyphens:auto; }
+  .centered .headline { max-width:20ch; margin:auto; }
+  .body { max-width:32rem; margin-top:1.5rem; font-size:clamp(1.05rem,1.55vw,1.25rem); line-height:1.55; color:var(--muted); }
+  .compact .body {margin:0;}
+  .block-space { margin-top:clamp(4.5rem,9vw,8rem); }
+  .faq { display:grid; gap:1.5rem; border-top:1px solid var(--line); padding-top:clamp(2rem,5vw,5rem); }
+  .narrow { max-width:50rem; margin-inline:auto; }
+  summary::-webkit-details-marker {display:none;}
+  [data-page="privacy"] .intro { max-width:62rem; }
+  [data-page="privacy"] .body { max-width:45rem; }
+  [data-page="spaces"] .headline { max-width:24ch; }
+  [data-page="encryption"] .intro { border-radius:1.5rem; background:var(--hover); padding:clamp(1.5rem,5vw,4rem); margin-top:clamp(1.8rem,4vw,4rem); }
+  [data-page="encryption"] .headline { font-size:clamp(1.85rem,3.8vw,3.6rem); }
+  [data-page="encryption"] .copy :global(a:last-child) { background:var(--surface); }
+  .vault { width:min(100%,26rem); justify-self:center; }
+  @media(min-width:850px) {
+    .split,.compact { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+    .compact { align-items:end; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); }
+    [data-page="scan"] .copy {order:2;}
+    [data-page="pricing"] .intro {grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);}
+    .faq:not(.narrow) { grid-template-columns:2fr 3fr; }
+  }
+  @media(max-width:849px) {
+    .compact {gap:1rem;}
+    .headline {font-size:clamp(2.25rem,8vw,3.5rem);}
+  }
+</style>

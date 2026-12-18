@@ -2,7 +2,7 @@ import { Button } from "@papersearch/ui";
 import { Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { m } from "../paraglide/messages";
-import { getLocale, setLocale } from "../paraglide/runtime";
+import { getLocale, isLocale, locales, setLocale } from "../paraglide/runtime";
 
 export function Preferences({ login = false }: { login?: boolean }) {
   const [dark, setDark] = useState(
@@ -21,12 +21,23 @@ export function Preferences({ login = false }: { login?: boolean }) {
           : "flex items-center"
       }
     >
-      <Button
-        onClick={() => setLocale(getLocale() === "de" ? "en" : "de")}
-        size="compact"
+      <select
+        aria-label={m.language()}
+        className="cursor-pointer rounded bg-transparent px-1 py-1 text-xs focus-visible:outline-orange-500"
+        onChange={(event) => {
+          const locale = event.currentTarget.value;
+          if (isLocale(locale)) {
+            setLocale(locale);
+          }
+        }}
+        value={getLocale()}
       >
-        {getLocale() === "de" ? "EN" : "DE"}
-      </Button>
+        {locales.map((locale) => (
+          <option key={locale} lang={locale} value={locale}>
+            {locale.toUpperCase()}
+          </option>
+        ))}
+      </select>
       <Button
         aria-label={m.theme()}
         onClick={() => {

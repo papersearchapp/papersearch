@@ -1,0 +1,118 @@
+---
+import { createIso, depthSort, fit } from "../isometric.js";
+import type { FeaturePage } from "../navigation";
+
+interface Props {
+  page: FeaturePage;
+}
+const { page } = Astro.props;
+const phone = page === "scan";
+const chip = page === "pricing";
+const base = { x: 0, y: 0, w: 132, d: phone ? 69 : 100, r: phone ? 10 : 3 };
+const layers = phone
+  ? [{ ...base, z: 0, h: 7 }]
+  : [0, 6, 12, 35].map((z) => ({ ...base, z, h: chip ? 5 : 1 }));
+const frame = fit(layers, { width: 440, pad: 14 });
+const { slab, iso, seg, outline } = createIso(frame);
+const row = (n: number) => Array.from({ length: n }, (_, i) => i);
+const people = page === "spaces" || page === "access";
+---
+<svg aria-hidden="true" viewBox={`0 0 ${frame.width} ${frame.height}`} fill="none" stroke="var(--edge)" stroke-linejoin="round" stroke-linecap="round">
+  {depthSort(layers).map((box, index) => {
+    const z = box.z + box.h;
+    const solid = slab(box, { frontEdge: false });
+    const plane = `matrix(${frame.scale*Math.sqrt(3)/2} ${frame.scale/2} ${-frame.scale*Math.sqrt(3)/2} ${frame.scale/2} ${iso(0,0,z).join(" ")})`;
+    return <g class:list={[index > 0 && "layer"]} style={`--delay:${index*60}ms`}>
+      <path d={solid.left} fill="var(--left)" stroke="none"/>
+      <path d={solid.right} fill="var(--right)" stroke="none"/>
+      <path d={solid.edges}/>
+      <path d={solid.top} fill="var(--top)"/>
+      {index === 2 && [4,128].map(x => [4,96].map(y =>
+        <path stroke-dasharray="3 5" d={seg(iso(x,y,z),iso(x,y,35))}/>
+      ))}
+      {index < layers.length-1 ? <>
+        <path d={outline(8,8,116,84,2,z)} stroke="var(--etch)" />
+        {row(4).map(i => <path d={seg(iso(16,60+7*i,z),iso(90-6*i,60+7*i,z))} stroke="var(--etch)" />)}
+      </> : <g transform={plane}>
+        {phone && <>
+          <rect x="3" y="3" width="126" height="63" rx="8" fill="var(--left)"/>
+          <rect x="7" y="26" width="3" height="17" rx="1.5" fill="var(--edge)"/>
+          <rect x="34" y="14" width="56" height="41" fill="var(--top)"/>
+          <path d="M40 21H61M40 27H55M40 35H84M40 39H84M40 43H84M70 49H84"/>
+          <path class="accent" d="M30 19V10H39M85 10H94V19M94 50V59H85M39 59H30V50"/>
+          <circle cx="113" cy="34.5" r="9" fill="var(--top)"/>
+          <circle cx="113" cy="34.5" r="7" class="selected"/>
+          <path d="M32 32H92V37H32Z" class="selected"/>
+        </>}
+        {page === "dates" && <>
+          <path d="M0 22H132"/>
+          {[18, 30, 102, 114].map(x => <rect x={x} y="5" width="4" height="11" rx="2" fill="var(--left)"/>)}
+          {row(31).map(i => <rect x={12+16*((i+4)%7)} y={29+13*Math.floor((i+4)/7)} width="11" height="9" rx="1" class:list={[i === 14 ? "selected" : "etched"]} />)}
+          <path d="M78 59L80 61L85 57" class="accent" />
+        </>}
+        {(page === "search" || page === "review") && <>
+          <rect x="12" y="12" width="14" height="14" fill="var(--left)"/>
+          <path d="M32 14H68V17H32ZM32 22H53M98 14H119M104 19H119M12 34H120M12 79H120M94 87H119"/>
+          {[69,55,78,62,47].map((x,i) => <path class="etched" d={`M12 ${42+i*7}H${x}M99 ${42+i*7}H119`}/>)}
+          {page === "search" ? <>
+            <path d="M10 52H79V60H10Z" class="selected"/>
+            <path d="M77 62L107 88L112 82L82 57Z" fill="var(--left)"/>
+            <circle cx="64" cy="46" r="24" fill="var(--left)"/>
+            <circle cx="64" cy="46" r="21" fill="var(--top)"/>
+            <path d="M47 36H75M44 45H65M50 60H73" class="etched"/>
+            <path d="M44 49H84L81 56H46Z" class="selected" />
+          </> : <>
+            <rect x="94" y="45" width="29" height="8" rx="1" class="selected"/>
+            <circle cx="79" cy="74" r="14" class="selected"/>
+            <path d="M72 74L77 79L86 69" class="accent" />
+          </>}
+        </>}
+        {people && <>
+          <path d="M66 31V50M31 62V50H101V62" stroke-dasharray="3 4"/>
+          <path d="M50 31V11H62L67 16H82V31Z" class="selected"/>
+          {[31,101].map(x => <g transform={`translate(${x} 74)`}>
+            <circle r="15" fill="var(--left)"/>
+            <circle cy="-4" r="5" fill="var(--top)"/>
+            <path d="M-9 8C-9-1 9-1 9 8Z" fill="var(--top)"/>
+          </g>)}
+          {page === "access" && <>
+            <path d="M66 50H101V59" stroke="var(--top)" stroke-width="3"/>
+            <path d="M66 50H101V59M93 75L99 81L110 68" class="accent"/>
+          </>}
+        </>}
+        {page === "encryption" && <>
+          {row(8).map(i => row(12).map(j => <rect x={9+j*10} y={12+i*10} width="4" height="4" class="etched" fill={(i*7+j*3+i*j)%11 < 5 ? "var(--etch)" : "none"} />))}
+          <rect x="41" y="21" width="50" height="58" rx="6" fill="var(--top)"/>
+          <path d="M55 46V39a11 11 0 0 1 22 0V46" />
+          <rect x="49" y="44" width="34" height="27" rx="4" class="selected" />
+          <path d="M64 59a4 4 0 1 1 4 0v6h-4Z" class="accent"/>
+        </>}
+        {chip && <>
+          {row(9).map(i => <path class="etched" d={`M${42+6*i} 12V24M${42+6*i} 76V88M16 ${26+i*6}H36M96 ${26+i*6}H116`} />)}
+          <rect x="36" y="24" width="60" height="52" rx="3" fill="var(--left)"/>
+          {row(4).map(i => row(4).map(j => <rect x={43+i*12} y={27+j*12} width="10" height="10" class:list={[i < 2 && j < 2 && "selected"]} />))}
+        </>}
+      </g>}
+    </g>
+  })}
+</svg>
+<style>
+  svg {
+    --edge: color-mix(in srgb,var(--ink) 70%,var(--surface));
+    --etch: color-mix(in srgb,var(--ink) 40%,var(--surface));
+    --top: var(--surface);
+    --left: color-mix(in srgb,var(--ink) 5%,var(--surface));
+    --right: color-mix(in srgb,var(--ink) 12%,var(--surface));
+    --accent: light-dark(#c84a12,#ff956b);
+    width: 100%; height: 100%;
+  }
+  path, rect, circle { vector-effect: non-scaling-stroke; }
+  .etched { stroke: var(--etch); }
+  .selected { stroke: var(--accent); fill: color-mix(in srgb, var(--accent) 23%, var(--top)); }
+  .accent { stroke: var(--accent); stroke-width: 1.8; }
+  :global([data-theme="dark"]) svg { --top: var(--line); --left: var(--hover); --right: var(--surface); }
+  @media(prefers-reduced-motion:no-preference) {
+    .layer { animation: assemble .55s cubic-bezier(.2,.7,.2,1) var(--delay) backwards; }
+  }
+  @keyframes assemble { from { opacity:0; transform:translateY(-12px); } }
+</style>
