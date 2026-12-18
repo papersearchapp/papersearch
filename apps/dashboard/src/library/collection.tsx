@@ -1,5 +1,6 @@
 import {
   Button,
+  DocumentGrid,
   Select,
   SelectContent,
   SelectItem,
@@ -18,7 +19,6 @@ import { m } from "../paraglide/messages";
 import { documentAsset } from "../paths";
 import type { LibraryState } from "./context";
 import { DocumentActions } from "./document-actions";
-import { DocumentGrid } from "./document-grid";
 import { DocumentStatus } from "./status";
 
 export function ViewOptions({

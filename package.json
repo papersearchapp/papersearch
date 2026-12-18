@@ -8,7 +8,7 @@
   "scripts": {
     "build": "turbo build",
     "check": "turbo typecheck lint && tsc --noEmit -p docker && biome check docker/src",
-    "dev": "turbo dev --filter=@papersearch/dashboard --filter=@papersearch/api --filter=@papersearch/www --ui=tui",
+    "dev": "turbo dev --filter=@papersearch/dashboard --filter=@papersearch/api --filter=@papersearch/www --filter=@papersearch/docs --ui=tui",
     "fix": "ultracite fix",
     "infra": "docker compose -f docker-compose.dev.yml -f docker/worker.yml -f docker/dev-ready.yml --profile processing up -d --build",
     "infra:ai": "docker compose -f docker-compose.dev.yml -f docker/worker.yml -f docker/dev-ready.yml --profile processing --profile llm up -d --build",

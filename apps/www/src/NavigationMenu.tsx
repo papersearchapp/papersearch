@@ -41,21 +41,6 @@ export function NavigationMenu({
                   {group.links.map((link) => (
                     <Menu.Link href={link.href} key={link.href}>
                       {link.title}
-                      {link.href.startsWith("https://") && (
-                        <svg
-                          aria-hidden="true"
-                          fill="none"
-                          height="16"
-                          viewBox="0 0 16 16"
-                          width="16"
-                        >
-                          <path
-                            d="M3 13 13 3M4 3h9v9"
-                            stroke="currentColor"
-                            strokeWidth="1.3"
-                          />
-                        </svg>
-                      )}
                     </Menu.Link>
                   ))}
                 </section>
@@ -76,7 +61,7 @@ export function NavigationMenu({
           collisionPadding={0}
         >
           <Menu.Popup className="menu-popup">
-            <Menu.Viewport />
+            <Menu.Viewport className="menu-viewport" />
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>

@@ -1,0 +1,110 @@
+---
+import ProcessDrawing from "./ProcessDrawing.astro";
+import { m } from "./paraglide/messages.js";
+import type { Locale } from "./paraglide/runtime.js";
+
+interface Props {
+  locale: Locale;
+}
+const options = { locale: Astro.props.locale };
+const steps = [
+  [
+    m.process_upload({}, options),
+    m.process_store({}, options),
+    m.process_store_text({}, options),
+  ],
+  [
+    m.process_interpret({}, options),
+    m.process_read({}, options),
+    m.process_read_text({}, options),
+  ],
+  [
+    m.process_index({}, options),
+    m.process_find({}, options),
+    m.process_find_text({}, options),
+  ],
+];
+---
+<section id="upload-process" aria-labelledby="process-title" class="mx-auto mb-24 max-w-6xl text-left">
+  <div class="stage">
+    <h2 id="process-title" class="mb-6 text-3xl font-medium tracking-tight text-balance md:mb-10 lg:text-5xl">{m.process_title({}, options)}</h2>
+    <div class="grid gap-5 md:gap-8">
+      <div class="controls">
+        {steps.map(([label], i) => <button type="button" aria-controls={`process-${i}`} class="flex cursor-pointer items-center gap-2 rounded-md py-2 text-sm font-medium text-sub hover:text-ink focus-visible:outline-2 md:text-lg">
+          <span class="grid size-6 place-items-center rounded-full border border-line text-xs">{i+1}</span>{label}
+        </button>)}
+      </div>
+      <div class="grid gap-6">
+        {steps.map(([,title,text], i) => (
+          <article id={`process-${i}`} class="grid items-center gap-5 rounded-3xl bg-(--hover) p-6 lg:grid-cols-2 lg:gap-10 lg:p-12">
+            <div class="drawing grid place-items-center"><ProcessDrawing step={i}/></div>
+            <div>
+              <h3 class="text-2xl font-medium tracking-tight lg:text-3xl">{title}</h3>
+              <p class="mt-3 leading-relaxed text-sub lg:text-lg">{text}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
+<style>
+  .controls { display: none; }
+  .drawing { height: min(30svh, 270px); }
+  @media (min-width: 1024px) {
+    .drawing { height: min(46svh, 400px); }
+  }
+  [data-pinned] { height: 260svh; }
+  [data-pinned] .stage { position: sticky; top: 0; height: 100svh; display: grid; align-content: center; }
+  [data-pinned] .controls { display: flex; justify-content: space-between; }
+  @media (min-width: 768px) {
+    [data-pinned] .controls { flex-direction: column; justify-content: start; padding-top: 2rem; }
+    [data-pinned] .stage > div { grid-template-columns: 1fr 5fr; }
+  }
+  button[aria-current] { color: var(--ink); }
+  button[aria-current] span { background: var(--ink); color: var(--surface); border-color: transparent; }
+  [data-pinned] article { grid-area: 1 / 1; }
+  [data-pinned] article:not([data-active]) { visibility: hidden; }
+</style>
+<script>
+  const section = document.querySelector<HTMLElement>("#upload-process");
+  const stage = section?.querySelector<HTMLElement>(".stage");
+  if (section && stage) {
+    const buttons = [...section.querySelectorAll("button")];
+    const panels = [...section.querySelectorAll("article")];
+    const motion = matchMedia("(prefers-reduced-motion: no-preference)");
+    let current = -1;
+    const distance = () => section.offsetHeight - stage.offsetHeight;
+    function update() {
+      if (!(section && stage && section.hasAttribute("data-pinned"))) return;
+      const progress = -section.getBoundingClientRect().top / distance();
+      const last = panels.length - 1;
+      const index = Math.round(Math.max(0, Math.min(1, progress)) * last);
+      if (current === index) return;
+      current = index;
+      panels.forEach((panel, i) => { panel.toggleAttribute("data-active", i === index); });
+      buttons.forEach((button, i) => {
+        if (i === index) button.setAttribute("aria-current", "step");
+        else button.removeAttribute("aria-current");
+      });
+    }
+    const configure = () => {
+      current = -1;
+      section.toggleAttribute("data-pinned", motion.matches);
+      if (motion.matches && stage.scrollHeight > stage.clientHeight) {
+        section.removeAttribute("data-pinned");
+      }
+      update();
+    };
+    buttons.forEach((button, i) => {
+      button.addEventListener("click", () => {
+        window.scrollBy(0, section.getBoundingClientRect().top + distance() * i / (buttons.length - 1));
+      });
+    });
+    configure();
+    document.fonts.ready.then(configure);
+    motion.addEventListener("change", configure);
+    window.addEventListener("resize", configure);
+    window.addEventListener("scroll", update, { passive: true });
+  }
+</script>

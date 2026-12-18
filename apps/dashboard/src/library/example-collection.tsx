@@ -1,10 +1,14 @@
-import { Dialog, DialogContent, DialogTitle } from "@papersearch/ui";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DocumentGrid,
+} from "@papersearch/ui";
 import { IconBookmark, IconFile } from "@tabler/icons-react";
 import { useParams } from "@tanstack/react-router";
 import { useContext, useEffect, useState } from "react";
 import { m } from "../paraglide/messages";
 import { LibraryContext } from "./context";
-import { DocumentGrid } from "./document-grid";
 import { examples, folders } from "./examples";
 
 function Preview({ file }: { file: File }) {

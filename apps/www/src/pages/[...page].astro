@@ -1,0 +1,180 @@
+---
+import Brand from "@papersearch/ui/Brand.astro";
+import { DashboardPreview } from "../DashboardPreview";
+import Features from "../Features.astro";
+import FooterBoard from "../FooterBoard.astro";
+import { repository, stars } from "../github";
+import { LanguageMenu } from "../LanguageMenu";
+import { NavigationMenu } from "../NavigationMenu";
+import { navigation, pages, pendingPages } from "../navigation";
+import PaperLibrary from "../PaperLibrary.astro";
+import { m } from "../paraglide/messages.js";
+import {
+  baseLocale,
+  cookieMaxAge,
+  cookieName,
+  isLocale,
+  locales,
+} from "../paraglide/runtime.js";
+import { StartMenu } from "../StartMenu";
+import UploadProcess from "../UploadProcess.astro";
+import "../style.css";
+
+const slug = Astro.params.page;
+const page = pages.find((candidate) => candidate === slug);
+if (slug && !page) {
+  return new Response(null, { status: 404 });
+}
+
+Astro.response.headers.set("Cache-Control", "private, no-store");
+Astro.response.headers.append("Vary", "Cookie");
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const locale = form.get("locale");
+  if (!isLocale(locale)) {
+    return new Response(null, { status: 400 });
+  }
+  Astro.cookies.set(cookieName, locale, {
+    httpOnly: true,
+    maxAge: cookieMaxAge,
+    path: "/",
+    sameSite: "lax",
+    secure: Astro.url.protocol === "https:",
+  });
+  return Astro.redirect(Astro.url.pathname + Astro.url.search, 303);
+}
+
+const saved = Astro.cookies.get(cookieName)?.value;
+const language = isLocale(saved) ? saved : baseLocale;
+Astro.response.headers.set("Content-Language", language);
+const nav = navigation(language);
+const languages = locales.map((locale) => ({
+  locale,
+  name:
+    new Intl.DisplayNames([locale], { type: "language" }).of(locale) ?? locale,
+}));
+const options = { locale: language };
+const dashboard =
+  import.meta.env.PUBLIC_URL ?? "https://dashboard.papersearch.localhost";
+const signup = new URL(dashboard);
+signup.searchParams.set("mode", "signup");
+const hosting = nav.hosting.href;
+const count = page ? undefined : await stars;
+const title = page ? m[page]({}, options) : undefined;
+---
+
+<!doctype html>
+<html lang={language}>
+  <head>
+    <meta charset="UTF-8" />
+    {pendingPages.some(slug => slug === page) && <meta name="robots" content="noindex" />}
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href="/fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin />
+    <title>{title ? title + " – Papersearch" : m.title({}, options)}</title>
+  </head>
+  <body>
+    <header>
+      <Brand href={nav.home} />
+      <NavigationMenu client:load {...nav} />
+      <div class="actions">
+        <a class="login" href={dashboard}>{m.login({}, options)}</a>
+        <a class="start" href={hosting}>{m.get_started({}, options)}</a>
+      </div>
+      <button type="button" class="burger" popovertarget="mobile-nav" aria-label={nav.name}>
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M3 5h18M3 12h18M3 19h18" />
+          <path d="M5 5l14 14M19 5 5 19" />
+        </svg>
+      </button>
+      <nav id="mobile-nav" popover="auto" aria-label={nav.name}>
+        {nav.menus.map(menu => (
+          <details name="mobile-section">
+            <summary>{menu.title}</summary>
+            {menu.groups.map(group => (
+              <section>
+                <h2>{group.title}</h2>
+                {group.links.map(link => <a href={link.href}>{link.title}</a>)}
+              </section>
+            ))}
+          </details>
+        ))}
+        <a href={nav.pricing.href}>{nav.pricing.title}</a>
+        <a href={dashboard}>{m.login({}, options)}</a>
+        <a class="start rounded-full text-center" href={hosting}>{m.get_started({}, options)}</a>
+      </nav>
+    </header>
+    {!page && <main class="px-(--gutter) pt-[clamp(5rem,11vw,12rem)] text-center">
+      <h1 class="hero">
+        <span class="block">
+          {m.hero_scan({}, options)}{" "}
+          <svg aria-hidden="true" viewBox="0 0 100 100" class="paper">
+            <rect x="18" y="12" width="65" height="80" rx="12" fill="#ffb331" transform="rotate(19 50 50)" />
+            <rect x="13" y="8" width="65" height="80" rx="12" fill="#ff720b" stroke="white" stroke-width="4" />
+            <path d="M37 33v15m17-15v15" stroke="white" stroke-width="9" stroke-linecap="round" />
+            <path d="M30 65h30" stroke="#ffb868" stroke-width="5" stroke-linecap="round" />
+          </svg>{" "}
+          {m.hero_scan_object({}, options)}
+        </span>
+        <span class="block">
+          {m.hero_find({}, options)}{" "}
+          <svg aria-hidden="true" viewBox="0 0 100 100" class="lens">
+            <path d="M61 61 86 86" stroke="#2154db" stroke-width="19" stroke-linecap="round" />
+            <circle cx="41" cy="41" r="38" fill="#148bff" />
+            <path d="M36 31v17m17-17v17" stroke="white" stroke-width="10" stroke-linecap="round" />
+          </svg>{" "}
+          {m.hero_find_object({}, options)}
+        </span>
+      </h1>
+      <div class="mt-9 flex flex-wrap min-[961px]:justify-center gap-3 text-[15px] font-medium sm:mt-12 sm:text-base">
+        <StartMenu client:load label={m.get_started({}, options)} optionsLabel={m.start_options({}, options)} links={[
+          {action: "register", href: signup.href, title: m.register({}, options)},
+          {action: "login", href: dashboard, title: m.login({}, options)},
+          {action: "hosting", href: hosting, title: m.hosting({}, options)},
+        ]} />
+        <a href={repository} class="flex h-12 items-center gap-2 rounded-full bg-(--hover) px-4 hover:bg-(--line) sm:px-5">
+          GitHub
+          {count !== undefined && <span class="flex items-center gap-1 text-sm tabular-nums">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1Z" />
+            </svg>
+            {count}
+          </span>}
+        </a>
+      </div>
+    <DashboardPreview client:visible language={language} />
+    <Features locale={language} />
+    <UploadProcess locale={language} />
+    <PaperLibrary locale={language} />
+    </main>}
+    {page && <main class="mx-auto max-w-3xl px-6 py-24">
+      <h1 class="text-3xl min-[961px]:text-5xl font-medium tracking-tight">{title}</h1>
+      <p class="mt-6 text-xl leading-relaxed">{m[`${page}_text`]({}, options)}</p>
+    </main>}
+    <footer>
+      <nav aria-label={m.footer_navigation({}, options)} class="footer-links">
+        <div class="footer-brand">
+          <Brand href={nav.home} placement="footer" />
+          <LanguageMenu client:load current={language} label={m.language({}, options)} languages={languages} />
+        </div>
+        {nav.menus.slice(0, 2).map(menu => (
+          <section>
+            <h2>{menu.title}</h2>
+            <ul>
+              {menu.groups.flatMap(group => group.links).map(link => (
+                <li><a href={link.href}>{link.title}</a></li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        <section>
+          <h2>{m.legal({}, options)}</h2>
+          <ul>
+            {nav.legal.map(link => <li><a href={link.href}>{link.title}</a></li>)}
+          </ul>
+        </section>
+      </nav>
+      <FooterBoard locale={language} />
+    </footer>
+  </body>
+</html>

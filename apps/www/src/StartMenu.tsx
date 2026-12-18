@@ -5,6 +5,7 @@ import {
   DropdownMenuTrigger,
 } from "@papersearch/ui";
 import { LogIn, Server, UserPlus } from "lucide-react";
+import { useState } from "react";
 
 const icons = { register: UserPlus, login: LogIn, hosting: Server };
 
@@ -15,6 +16,8 @@ interface StartMenuProps {
 }
 
 export function StartMenu({ label, optionsLabel, links }: StartMenuProps) {
+  const [hovered, setHovered] = useState(false);
+
   return (
     <div className="flex h-12 items-stretch gap-[3px] text-(--surface)">
       <a
@@ -23,7 +26,11 @@ export function StartMenu({ label, optionsLabel, links }: StartMenuProps) {
       >
         {label}
       </a>
-      <DropdownMenu>
+      <DropdownMenu
+        onOpenChange={(open, details) =>
+          setHovered(open && details.reason === "trigger-hover")
+        }
+      >
         <DropdownMenuTrigger
           aria-label={optionsLabel}
           className="group grid w-11 cursor-pointer place-items-center rounded-l-[4px] rounded-r-[24px] bg-(--ink) hover:opacity-85 data-popup-open:opacity-85"
@@ -46,7 +53,10 @@ export function StartMenu({ label, optionsLabel, links }: StartMenuProps) {
             />
           </svg>
         </DropdownMenuTrigger>
-        <DropdownMenuContent className="min-w-44 border [--dropdown-border:1px]">
+        <DropdownMenuContent
+          className={`min-w-44 border [--dropdown-border:1px] ${hovered ? "start-menu-hover" : ""}`}
+          onKeyDownCapture={() => setHovered(false)}
+        >
           {links.map(({ action, href, title }) => (
             <DropdownMenuLinkItem
               className="data-highlighted:bg-(--hover)"

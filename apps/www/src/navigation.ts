@@ -1,8 +1,11 @@
+import { repository } from "./github";
 import { m } from "./paraglide/messages.js";
 import type { Locale } from "./paraglide/runtime.js";
-import { baseLocale } from "./paraglide/runtime.js";
+
+export const pendingPages = ["imprint", "brand", "trust"] as const;
 
 export const pages = [
+  ...pendingPages,
   "search",
   "dates",
   "scan",
@@ -17,21 +20,26 @@ export const pages = [
 type Page = (typeof pages)[number];
 
 export function navigation(locale: Locale) {
-  const home = locale === baseLocale ? "/" : `/${locale}/`;
+  const home = "/";
   const label = (key: keyof typeof m) => m[key]({}, { locale });
   const local = (page: Page) => ({
     title: label(page),
     href: `${home}${page}/`,
   });
-  const repo = "https://github.com/papersearchapp/papersearch";
-  const external = (key: keyof typeof m, path: string) => ({
+  const root = (
+    import.meta.env.PUBLIC_DOCS_URL ??
+    (import.meta.env.DEV
+      ? "https://docs.papersearch.localhost"
+      : "https://docs.papersearch.app")
+  ).replace(/\/+$/u, "");
+  const guide = (key: keyof typeof m, path: string) => ({
     title: label(key),
-    href: repo + path,
+    href: root + path,
   });
-  const models = external("models", "/tree/HEAD/packages/ai");
-  const hosting = external("hosting", "#hosting");
-  const backup = external("backup", "#backup-and-restore");
-  const architecture = external("architecture", "#system-architecture");
+  const models = guide("models", "/models/");
+  const hosting = guide("hosting", "/hosting/");
+  const backup = guide("backup", "/backup/");
+  const architecture = guide("architecture", "/architecture/");
   const menus = [
     {
       title: label("platform"),
@@ -45,24 +53,24 @@ export function navigation(locale: Locale) {
       title: label("resources"),
       groups: [
         {
-          title: label("docs"),
+          title: "Papersearch",
           links: [
+            guide("docs", "/"),
             architecture,
-            external("pipeline", "#document-lifecycle"),
+            guide("pipeline", "/pipeline/"),
             models,
           ],
         },
         {
           title: label("guides"),
-          links: [
-            external("development", "#local-development"),
-            hosting,
-            backup,
-          ],
+          links: [guide("development", "/setup/"), hosting, backup],
         },
         {
           title: label("project"),
-          links: [external("source", ""), external("issues", "/issues")],
+          links: [
+            { title: "GitHub ↗", href: repository },
+            guide("issues", "/project/#issue-tracker"),
+          ],
         },
       ],
     },
@@ -70,7 +78,7 @@ export function navigation(locale: Locale) {
       title: label("security"),
       groups: [
         {
-          title: label("trust"),
+          title: label("trust_group"),
           links: [local("privacy"), local("access"), local("encryption")],
         },
         { title: label("operations"), links: [hosting, backup] },
@@ -78,5 +86,12 @@ export function navigation(locale: Locale) {
       ],
     },
   ];
-  return { home, menus, pricing: local("pricing"), name: label("navigation") };
+  return {
+    home,
+    hosting,
+    menus,
+    legal: [local("privacy"), ...pendingPages.map(local)],
+    pricing: local("pricing"),
+    name: label("navigation"),
+  };
 }

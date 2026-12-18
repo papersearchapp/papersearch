@@ -1,0 +1,107 @@
+---
+import logo from "../../../brand/logo.svg?raw";
+
+interface Props {
+  href: string;
+  placement?: "header" | "footer";
+}
+
+const { href, placement = "header" } = Astro.props;
+const mark = logo.replaceAll(
+  "papersearch-body",
+  `papersearch-body-${placement}`
+);
+---
+
+<a class="brand" href={href} aria-label="Papersearch">
+  <span class="brand-name">Papersearch</span><span class="home-logo" aria-hidden="true" set:html={mark} />
+</a>
+
+<style is:global>
+  .home-logo svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .home-logo .pupils {
+    transition: transform 160ms ease-out;
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .home-logo svg {
+      transform-origin: center bottom;
+      transition: scale 150ms ease-out;
+    }
+
+    .brand:hover .home-logo svg {
+      scale: 0.9;
+      animation: logo-jump 400ms ease-in-out;
+    }
+  }
+
+  @keyframes logo-jump {
+    40% {
+      translate: 0 -5px;
+    }
+    75% {
+      translate: 0 0;
+    }
+    88% {
+      translate: 0 -1px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .home-logo .pupils {
+      transform: none !important;
+      transition: none;
+    }
+  }
+
+  .brand {
+    font:
+      400 21px / 1 "Helvetica Neue",
+      Helvetica,
+      Arial,
+      sans-serif;
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+  }
+  .home-logo {
+    display: inline-block;
+    filter: var(--papersearch-logo-filter, none);
+    width: 1cap;
+    height: 1cap;
+    margin-left: 0.16em;
+    vertical-align: baseline;
+  }
+  @media (prefers-color-scheme: dark) {
+    .home-logo {
+      filter: var(--papersearch-logo-filter, invert(1));
+    }
+  }
+</style>
+
+<script>
+  for (const home of document.querySelectorAll<HTMLElement>(".home-logo")) {
+    const pupils = home.querySelector<SVGGElement>(".pupils");
+    if (!pupils) continue;
+
+    const reset = () => {
+      pupils.style.removeProperty("transform");
+    };
+
+    window.addEventListener("pointermove", (event) => {
+      if (event.pointerType === "touch") return;
+
+      const rect = home.getBoundingClientRect();
+      const dx = event.clientX - rect.left - rect.width * 0.65;
+      const dy = event.clientY - rect.top - rect.height * 0.39;
+      const scale = 2.4 / Math.hypot(dx, dy, 100);
+      pupils.style.transform = `translate(${dx * scale}px, ${dy * scale}px)`;
+    });
+
+    document.documentElement.addEventListener("pointerleave", reset);
+    window.addEventListener("blur", reset);
+  }
+</script>

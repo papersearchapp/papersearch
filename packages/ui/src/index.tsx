@@ -1,6 +1,7 @@
 export * from "./alert-dialog";
 export * from "./button";
 export * from "./dialog";
+export * from "./document-grid";
 export * from "./dropdown-menu";
 export * from "./input";
 export * from "./select";

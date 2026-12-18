@@ -3,6 +3,7 @@
   "ui": "tui",
   "tasks": {
     "build": {
+      "env": ["PUBLIC_DOCS_URL", "PUBLIC_WWW_URL"],
       "dependsOn": [
         "^build"
       ],
@@ -14,7 +15,7 @@
     "dev": {
       "cache": false,
       "passThroughEnv": [
-        "TELEMETRY"
+        "TELEMETRY", "PUBLIC_WWW_URL"
       ],
       "persistent": true
     },

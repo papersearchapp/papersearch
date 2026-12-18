@@ -1,0 +1,41 @@
+:root {
+  --blume-background: #fff;
+  --blume-foreground: #181817;
+  --blume-muted: #f2f1ef;
+  --blume-muted-foreground: #6b6966;
+  --blume-border: #eae9e6;
+}
+
+:root[data-theme="dark"] {
+  --blume-background: #10100f;
+  --blume-foreground: #faf9f7;
+  --blume-muted: #262624;
+  --blume-muted-foreground: #aaa9a5;
+  --blume-border: #30302e;
+}
+
+.docs-brand {
+  --papersearch-logo-filter: none;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  font-weight: 500;
+}
+
+:root[data-theme="dark"] .docs-brand {
+  --papersearch-logo-filter: invert(1);
+}
+
+.docs-brand > span {
+  color: var(--blume-muted-foreground);
+}
+
+.docs-brand a:hover {
+  color: var(--blume-accent);
+}
+
+@media (max-width: 32rem) {
+  .docs-brand .brand-name {
+    display: none;
+  }
+}

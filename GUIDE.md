@@ -21,6 +21,12 @@ bun run dev
 
 The initializer writes independent random secrets to a new mode-0600 .env and refuses to replace an existing one. Skip initialization in a configured checkout. Keep the keys when rebuilding. The infrastructure command starts private storage, Postgres, Redis and a containerized OCR worker. It applies migrations before worker startup. Turbo runs the dashboard and API directly on the host. For a checkout with both local models enabled use `bun run infra:ai` instead of `bun run infra`.
 
+The website reads the language from the `PARAGLIDE_LOCALE` cookie and defaults to German. Both languages use the same paths. Run `bun run build` and `bun run start` in `apps/www` to serve the Node build. Forward POST requests and cookies through the proxy and respect the private cache headers on HTML responses.
+
+The [documentation](https://docs.papersearch.localhost) runs with `bun run dev`. Edit the Markdown files in `apps/docs/docs`. Production builds default to `https://docs.papersearch.app` and `https://papersearch.app`. For another domain, set `PUBLIC_DOCS_URL` and `PUBLIC_WWW_URL` to the corresponding HTTPS origins before building both apps.
+
+Run `bun run build` and `bun run audit` in `apps/docs` with the docs dev server stopped. Publish the entire `apps/docs/dist` directory at the root of the docs host, including `.well-known/`. Preserve Blume’s `_headers` rules on hosts that support them. Verify the deployed site with `bun run audit --url https://docs.papersearch.app` and submit `/sitemap.xml` to search engines.
+
 Use the project-local Portless version with `bunx portless`. If an older global proxy misses new routes, restart the proxy with the project version.
 
 Open [the dashboard](https://dashboard.papersearch.localhost) and create an account with at least twelve password characters. Signup signs you in immediately. Existing accounts can also sign in without email verification. No email provider is required. Password resets are disabled by default. To enable them, configure `SMTP_URL` and `MAIL_FROM` in `.env`.

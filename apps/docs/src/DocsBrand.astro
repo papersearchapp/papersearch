@@ -1,0 +1,15 @@
+---
+import Brand from "@papersearch/ui/Brand.astro";
+
+const home =
+  import.meta.env.PUBLIC_WWW_URL ??
+  (import.meta.env.DEV
+    ? "https://papersearch.localhost"
+    : "https://papersearch.app");
+---
+
+<div class="docs-brand">
+  <Brand href={home} />
+  <span aria-hidden="true">/</span>
+  <a href="/">Docs</a>
+</div>

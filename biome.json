@@ -3,6 +3,7 @@
   "files": {
     "includes": [
       "!!**/dist",
+      "!!**/.blume",
       "!!**/.output",
       "!!**/.expo",
       "!!**/.turbo",
@@ -47,6 +48,17 @@
     "globals": ["Bun", "__DEV__"]
   },
   "overrides": [
+    {
+      "includes": ["**/*.astro"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedImports": "off",
+            "noUnusedVariables": "off"
+          }
+        }
+      }
+    },
     {
       "includes": ["**/src/error.ts"],
       "linter": {
