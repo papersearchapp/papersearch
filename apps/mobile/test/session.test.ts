@@ -1,14 +1,16 @@
 import { beforeEach, expect, mock, test } from "bun:test";
 import { Effect } from "effect";
 import { Expired, SessionCleanupFailed } from "../src/error";
+import { remove } from "./secure-store";
 
-const remove = mock(() => Promise.resolve());
 const revoke = mock((): Effect.Effect<void, Error> => Effect.void);
-mock.module("expo-secure-store", () => ({ deleteItemAsync: remove }));
 mock.module("../src/libs/api", () => ({
   key: "session",
   request: revoke,
-  t: (english: string) => english,
+}));
+mock.module("expo-localization", () => ({
+  useLocales: () => [],
+  getLocales: () => [],
 }));
 const { endSession } = await import("../src/libs/session");
 

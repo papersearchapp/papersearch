@@ -1,0 +1,21 @@
+---
+import ExamplePanel from "../ExamplePanel.astro";
+
+interface Props {
+  description: string;
+  eyebrow: string;
+  title: string;
+}
+const { eyebrow, title, description } = Astro.props;
+---
+<div class="grid grid-cols-1 items-center gap-[clamp(2rem,5vw,5rem)] pt-[clamp(2.5rem,5vw,5rem)] min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+  <div class="min-w-0">
+    <p class="mb-4 font-medium text-brand md:text-lg">{eyebrow}</p>
+    <h1 class="text-balance text-[clamp(2.35rem,7.6vw,3.75rem)] font-[450] leading-[1.06] tracking-tighter wrap-anywhere hyphens-auto min-[900px]:text-[clamp(2.7rem,4.65vw,4.25rem)]">{title}</h1>
+    <p class="mt-5 max-w-lg text-lg leading-relaxed text-sub">{description}</p>
+    <div class="flex"><slot name="actions" /></div>
+  </div>
+  <ExamplePanel hero>
+    <slot />
+  </ExamplePanel>
+</div>

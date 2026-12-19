@@ -37,7 +37,7 @@ Drop a PDF, JPEG, PNG, TIFF, WebP or UTF-8 text file into the library. Select an
 
 The [API health endpoint](https://api.papersearch.localhost/health) runs independently. TanStack Query calls the server functions in `apps/dashboard/src/lib/`. They validate inputs with Zod before using the dashboard’s Effect runtime. Session checks use the auth package directly. Other calls go to Hono over loopback on port 43172 in development or via `INTERNAL_API_URL` in Docker Compose. The Nitro Vite plugin forwards direct `/api/` requests for previews, downloads and password reset links.
 
-Run `cd apps/mobile && bun run dev` for Expo. In development the iOS simulator uses 127.0.0.1 and Android uses 10.0.2.2 on port 43172. Use the Scan tab to capture or import a file and the Documents tab to track processing. For physical devices and release builds set EXPO_PUBLIC_API_URL to the HTTPS API origin without a trailing slash before starting Expo or exporting. Terminate TLS in a reverse proxy. Use a development build with the configured camera and library permissions. Tap the workspace name to cycle through memberships. Pull to refresh. Account recovery is on the website.
+Run `cd apps/mobile && bun run dev` for Expo. The mobile app opens on Library and follows the system appearance by default. The Dark mode switch saves a preference on this device for all tabs. Tap Use system setting to restore automatic changes. Upload and Search are blank screens. The app doesn't require sign-in or a running API.
 
 Stop the local servers with Ctrl+C and stop the development services with the following command. This retains volumes.
 

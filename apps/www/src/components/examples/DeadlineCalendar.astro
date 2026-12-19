@@ -1,0 +1,42 @@
+---
+import { m } from "../../paraglide/messages.js";
+import type { Locale } from "../../paraglide/runtime.js";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = (id: keyof typeof m) => m[id]({}, { locale });
+const format = (day: number, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).format(
+    Date.UTC(2027, 0, day)
+  );
+const dates = [4, 15];
+---
+<div class="calendar example-card mt-3 max-w-sm">
+  <div class="month relative rounded-t-2xl bg-[#ff863e] px-2 pt-[1.45rem] pb-4 text-center text-[clamp(1.25rem,5.5cqw,1.55rem)] leading-[1.2] tracking-[-.03em] text-[#281506] capitalize">{format(1,{month:"long",year:"numeric"})}</div>
+  <div class="grid grid-cols-7 items-center gap-1 p-[4%] text-center tabular-nums *:nth-8:col-start-5">
+    {Array.from({length:7},(_,i)=><span class="py-[.3rem] text-[.8rem] text-sub">{format(i+4,{weekday:"short"})}</span>)}
+    {Array.from({length:31},(_,i)=>i+1).map(day=>dates.includes(day) ?
+      <label class="grid min-h-9 place-items-center">
+        <input type="radio" name="date" class="peer sr-only" checked={day === 15} value={day} aria-label={format(day,{dateStyle:"long"})} aria-describedby={`quote-${day}`} />
+        <span class="grid aspect-square w-full max-w-9 cursor-pointer place-items-center rounded-full border border-current bg-[light-dark(#ffead6,#523121)] text-[light-dark(#a33a08,#ffc294)] peer-checked:border-transparent peer-checked:bg-ink peer-checked:text-surface peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-[#ff863e]">{day}</span>
+      </label> : <span class="grid min-h-9 place-items-center">{day}</span>)}
+  </div>
+  <div class="source border-t border-dashed border-sub px-[5%] py-4 text-center" aria-live="polite">
+    {dates.map(day=><div id={`quote-${day}`}>
+      <p class="mb-1 text-sm text-sub">{t("board_invoice")}-042.pdf · {t("feature_page")}</p>
+      {t(day === 4 ? "issued" : "feature_due")} <strong class="font-medium whitespace-nowrap text-brand">{format(day,{dateStyle:"long"})}</strong>
+    </div>)}
+  </div>
+</div>
+<p class="example-caption">{t("sample_date")}</p>
+<style>
+  .month::before,.month::after { content:""; position:absolute; top:-.9rem; left:18%; width:.8rem; height:1.85rem; border-radius:1rem; background:#393733; border:2px solid #87837c; }
+  .month::after { left:auto; right:18%; }
+  .calendar:has([value="4"]:checked) #quote-15,.calendar:has([value="15"]:checked) #quote-4 {display:none;}
+  @media(prefers-reduced-motion:no-preference) {
+    .source div { animation: flip .25s ease-out; }
+  }
+  @keyframes flip { from { opacity:0; transform:translateY(-5px); } }
+</style>

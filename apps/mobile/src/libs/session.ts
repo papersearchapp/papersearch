@@ -1,7 +1,9 @@
-import { Effect, Result } from "effect";
+import { home } from "@papersearch/contracts";
+import { Effect, Result, Schema } from "effect";
 import * as SecureStore from "expo-secure-store";
 import { Expired, SessionCleanupFailed } from "../error";
-import { key, request, t } from "./api";
+import { key, request } from "./api";
+import { getMessages } from "./locale";
 
 export const restoreSession = Effect.tryPromise(() =>
   SecureStore.getItemAsync(key)
@@ -39,10 +41,7 @@ export const endSession = Effect.fn("Mobile.endSession")(function* (
     try: () => SecureStore.deleteItemAsync(key),
     catch: () =>
       new SessionCleanupFailed({
-        message: t(
-          "Could not remove the saved session from this device.",
-          "Die gespeicherte Sitzung konnte auf diesem Gerät nicht gelöscht werden."
-        ),
+        message: getMessages().session_cleanup_failed({}),
       }),
   }).pipe(Effect.retry({ times: 1 }));
 
@@ -53,11 +52,30 @@ export const endSession = Effect.fn("Mobile.endSession")(function* (
   ) {
     return yield* Effect.fail(
       new SessionCleanupFailed({
-        message: t(
-          "Signed out on this device. The server could not confirm sign-out.",
-          "Auf diesem Gerät abgemeldet. Der Server konnte die Abmeldung nicht bestätigen."
-        ),
+        message: getMessages().logout_unconfirmed({}),
       })
     );
   }
+});
+
+export const loadWorkspaces = Effect.gen(function* () {
+  const token = yield* restoreSession;
+  if (!token) {
+    return null;
+  }
+  const { data } = yield* request("home", token);
+  const { spaces } = yield* Schema.decodeUnknownEffect(home)(data);
+  const selected = yield* Effect.try(() =>
+    SecureStore.getItem(`workspace.${key}`)
+  );
+  return {
+    spaces,
+    current: spaces.find((space) => space.id === selected) ?? spaces[0],
+  };
+});
+
+export const selectWorkspace = Effect.fn("Mobile.selectWorkspace")(function* (
+  id: string
+) {
+  yield* Effect.try(() => SecureStore.setItem(`workspace.${key}`, id));
 });

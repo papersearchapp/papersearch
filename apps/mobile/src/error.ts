@@ -21,9 +21,6 @@ export class RequestFailed extends Data.TaggedError("RequestFailed")<{
 export class UploadFailed extends Data.TaggedError("UploadFailed")<{
   message: string;
 }> {}
-export class MissingSessionProvider extends Data.TaggedError(
-  "MissingSessionProvider"
-) {}
 export class SessionCleanupFailed extends Data.TaggedError(
   "SessionCleanupFailed"
 )<{

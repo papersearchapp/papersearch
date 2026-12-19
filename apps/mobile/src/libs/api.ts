@@ -1,6 +1,5 @@
 import { authFailure } from "@papersearch/contracts";
 import { Config, ConfigProvider, Effect, Schema } from "effect";
-import { getLocales } from "expo-localization";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import {
@@ -12,18 +11,14 @@ import {
   RequestFailed,
   UploadFailed,
 } from "../error";
+import { getMessages } from "./locale";
 
-export const de = getLocales()[0]?.languageCode === "de";
-
-export function t(en: string, german: string) {
-  return de ? german : en;
-}
 // Expo replaces this literal property at bundle time.
 const publicEnvironment = ConfigProvider.fromEnvRecord({
   EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL,
 });
 
-export const endpoint = Effect.runSync(
+export const defaultEndpoint = Effect.runSync(
   Config.String("EXPO_PUBLIC_API_URL").pipe(
     Config.withDefault(
       Platform.OS === "android"
@@ -34,16 +29,79 @@ export const endpoint = Effect.runSync(
   )
 );
 
-export const key = `papersearch.session.${endpoint.replace(/[^a-zA-Z0-9._-]/gu, "_")}`;
+const serverKey = "papersearch.server";
+const savedServer = Effect.try(() => SecureStore.getItem(serverKey)).pipe(
+  // Fall back to the configured host if device storage is locked.
+  Effect.orElseSucceed(() => null)
+);
+export let endpoint = Effect.runSync(savedServer) ?? defaultEndpoint;
+
+function sessionKey(origin: string) {
+  if (origin === defaultEndpoint) {
+    return `papersearch.session.${origin.replace(/[^a-zA-Z0-9._-]/gu, "_")}`;
+  }
+  return (
+    "papersearch.custom." +
+    Array.from(origin, (character) =>
+      character.charCodeAt(0).toString(16)
+    ).join("")
+  );
+}
+export let key = sessionKey(endpoint);
+
+export const probe = Effect.fn("Mobile.probe")(function* (address: string) {
+  const url = yield* Effect.try(() => new URL(address.trim())).pipe(
+    Effect.mapError(() => new InsecureEndpoint({ message: "Invalid URL" }))
+  );
+  const origin = url.origin;
+  if (
+    url.username ||
+    url.password ||
+    url.pathname !== "/" ||
+    url.search ||
+    url.hash ||
+    !allowed(origin)
+  ) {
+    return yield* Effect.fail(
+      new InsecureEndpoint({ message: "HTTPS required" })
+    );
+  }
+  const start = performance.now();
+  const response = yield* Effect.tryPromise((signal) =>
+    fetch(`${origin}/health`, {
+      signal,
+      credentials: "omit",
+      cache: "no-store",
+    })
+  );
+  if (
+    !response.ok ||
+    (yield* Effect.tryPromise(() => response.text())) !== "ok"
+  ) {
+    return yield* Effect.fail(
+      new RequestFailed({ message: "Health check failed" })
+    );
+  }
+  return { origin, latency: Math.round(performance.now() - start) };
+}, Effect.timeout("6 seconds"));
+
+export const connect = Effect.fn("Mobile.connect")(function* (address: string) {
+  const { origin } = yield* probe(address);
+  yield* Effect.try(() => SecureStore.setItem(serverKey, origin));
+  endpoint = origin;
+  key = sessionKey(origin);
+});
+
+function allowed(address: string) {
+  return (
+    address.startsWith("https://") ||
+    (__DEV__ &&
+      /^http:\/\/(?:127\.0\.0\.1|10\.0\.2\.2|localhost):\d+$/u.test(address))
+  );
+}
 
 const checkEndpoint = Effect.gen(function* () {
-  if (
-    !(
-      endpoint.startsWith("https://") ||
-      (__DEV__ &&
-        /^http:\/\/(?:127\.0\.0\.1|10\.0\.2\.2|localhost):\d+$/u.test(endpoint))
-    )
-  ) {
+  if (!allowed(endpoint)) {
     return yield* Effect.fail(
       new InsecureEndpoint({ message: "HTTPS required" })
     );
@@ -56,6 +114,7 @@ export const request = Effect.fn("Mobile.request")(function* (
   body?: FormData | Record<string, string>
 ) {
   yield* checkEndpoint;
+  const tokenKey = key;
   const form = body instanceof FormData;
   const response = yield* Effect.tryPromise((signal) =>
     fetch(`${endpoint}/api/${path}`, {
@@ -81,32 +140,15 @@ export const request = Effect.fn("Mobile.request")(function* (
 
   if (!response.ok && path.startsWith("auth/")) {
     const reason = yield* authFailure(path, response.status, yield* readBody);
+    const m = getMessages();
     const messages = {
-      accountExists: t(
-        "An account already exists for this email. Sign in with your password.",
-        "Für diese E-Mail-Adresse gibt es schon ein Konto. Melde dich mit deinem Passwort an."
-      ),
-      invalidLogin: t(
-        "Incorrect email or password.",
-        "E-Mail-Adresse oder Passwort ist falsch."
-      ),
-      tooManyAttempts: t(
-        "Too many attempts. Try again in a few minutes.",
-        "Zu viele Versuche. Bitte warte ein paar Minuten."
-      ),
-      serviceUnavailable: t(
-        "The server is unavailable. Try again later.",
-        "Der Server ist gerade nicht erreichbar. Versuche es später erneut."
-      ),
-      invalidEmail: t(
-        "Enter a valid email address.",
-        "Gib eine gültige E-Mail-Adresse ein."
-      ),
-      passwordLength: t(
-        "Use 12 to 128 characters.",
-        "Verwende 12 bis 128 Zeichen."
-      ),
-      failure: t("Please check your details.", "Prüfe deine Angaben."),
+      accountExists: m.account_exists({}),
+      invalidLogin: m.invalid_login({}),
+      tooManyAttempts: m.too_many_attempts({}),
+      serviceUnavailable: m.service_unavailable({}),
+      invalidEmail: m.invalid_email({}),
+      passwordLength: m.password_length({}),
+      failure: m.check_details({}),
     };
     return yield* Effect.fail(
       new AuthenticationFailed({ message: messages[reason] })
@@ -121,16 +163,13 @@ export const request = Effect.fn("Mobile.request")(function* (
     ) {
       return yield* Effect.fail(
         new DocumentBusy({
-          message: t(
-            "This document is being processed.",
-            "Das Dokument wird gerade verarbeitet."
-          ),
+          message: getMessages().processing_busy({}),
         })
       );
     }
     return yield* Effect.fail(
       new DuplicateDocument({
-        message: t("Already uploaded", "Bereits hochgeladen"),
+        message: getMessages().already_uploaded({}),
       })
     );
   }
@@ -138,10 +177,7 @@ export const request = Effect.fn("Mobile.request")(function* (
   if (!response.ok) {
     return yield* Effect.fail(
       new RequestFailed({
-        message: t(
-          "Check your connection and account details.",
-          "Prüfe deine Verbindung und Kontodaten."
-        ),
+        message: getMessages().account_error({}),
       })
     );
   }
@@ -149,7 +185,7 @@ export const request = Effect.fn("Mobile.request")(function* (
   const newToken = response.headers.get("set-auth-token");
   if (newToken && token !== newToken) {
     yield* Effect.tryPromise(() =>
-      SecureStore.setItemAsync(key, newToken, {
+      SecureStore.setItemAsync(tokenKey, newToken, {
         keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
       })
     );
@@ -176,7 +212,7 @@ export const uploadDocument = Effect.fn("Mobile.upload")(function* (
         resume(
           Effect.fail(
             new UploadFailed({
-              message: t("Upload failed", "Upload fehlgeschlagen"),
+              message: getMessages().upload_failed({}),
             })
           )
         );
@@ -195,7 +231,7 @@ export const uploadDocument = Effect.fn("Mobile.upload")(function* (
           resume(
             Effect.fail(
               new DuplicateDocument({
-                message: t("Already uploaded", "Bereits hochgeladen"),
+                message: getMessages().already_uploaded({}),
               })
             )
           );

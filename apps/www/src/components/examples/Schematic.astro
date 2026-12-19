@@ -1,0 +1,59 @@
+---
+import { features } from "../../lib/features";
+import { m } from "../../paraglide/messages.js";
+import type { Locale } from "../../paraglide/runtime.js";
+import ProcessDrawing from "../drawings/ProcessDrawing.astro";
+
+interface Props {
+  locale: Locale;
+  page: "privacy" | "upload";
+}
+const { page, locale } = Astro.props;
+const t = (id: keyof typeof m) => m[id]({}, { locale });
+const steps = features[page].steps;
+const values =
+  page === "upload"
+    ? [`${t("board_invoice")}-042.pdf`, t("feature_repair"), t("library_bike")]
+    : ["MinIO", "PostgreSQL", "E5 · Qwen"];
+---
+<div class="process w-full max-w-md">
+  <div class="drawing mx-auto mb-6 h-52 sm:h-60" aria-hidden="true">
+    {steps.map((_, i) => (
+      <div class="phase h-full">
+        <ProcessDrawing step={page === "upload" ? i : "private"} activeLayer={i} />
+      </div>
+    ))}
+  </div>
+  <div class="example-card stages">
+    {steps.map(([title], i) => (
+      <label class="grid cursor-pointer grid-cols-[auto_1fr_auto] items-center gap-3 border-line px-4 py-[.8rem] hyphens-auto not-first:border-t hover:text-brand has-checked:text-brand @max-[22rem]:grid-cols-[auto_1fr] @max-[22rem]:gap-y-[.1rem]">
+        <input type="radio" name="stage" value={i} checked={i===0} class="peer sr-only" />
+        <span class="grid size-[1.65rem] place-items-center rounded-full bg-(--hover) text-[.85rem] peer-checked:bg-ink peer-checked:text-surface peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#ee7229] @max-[22rem]:row-span-2">{i+1}</span>
+        <span>{t(title)}</span>
+        <span class="text-right @max-[22rem]:text-left text-sm text-sub">{values[i]}</span>
+      </label>
+    ))}
+  </div>
+  {page === "upload" && <div class="description mt-5 flex justify-center">
+    <button type="button" class="cursor-pointer rounded-full bg-ink px-5 py-3 text-sm font-medium text-surface hover:opacity-85">
+      <span class="next">{t("sample_next")} →</span><span class="restart">↺ {t("sample_restart")}</span>
+    </button>
+  </div>}
+</div>
+<script>
+  const stages = [...document.querySelectorAll<HTMLInputElement>(".stages input")];
+  document.querySelector(".description button")?.addEventListener("click", () => {
+    const next = (stages.findIndex(stage => stage.checked) + 1) % stages.length;
+    stages[next].click();
+  });
+</script>
+<style>
+  .phase { display:none; }
+  .process:has([value="0"]:checked) .phase:first-child,
+  .process:has([value="1"]:checked) .phase:nth-child(2),
+  .process:has([value="2"]:checked) .phase:nth-child(3) { display:block; }
+  .process:has([value="2"]:checked) .next,
+  .process:not(:has([value="2"]:checked)) .restart { display:none; }
+  @media(prefers-reduced-motion:no-preference) { .phase {animation:reveal .25s ease-out;} }
+  @keyframes reveal { from { opacity:0; translate: 0 .55rem; } }
+</style>

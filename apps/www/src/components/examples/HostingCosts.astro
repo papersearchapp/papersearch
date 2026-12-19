@@ -1,0 +1,71 @@
+---
+import { m } from "../../paraglide/messages.js";
+import type { Locale } from "../../paraglide/runtime.js";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = (id: keyof typeof m) => m[id]({}, { locale });
+const costs = ["local_server", "storage", "copies"] as const;
+---
+<section id="hosting-costs" hidden class="example-card max-w-md p-5 lg:p-7">
+  <div>
+    <h2 class="text-2xl font-medium tracking-tight">{t("monthly_costs")}</h2>
+    <p class="mt-3 text-sm leading-relaxed text-sub">{t("costs_explainer")}</p>
+  </div>
+  <div class="mt-6">
+    {costs.map(cost => <label class="mb-3 flex wrap-anywhere hyphens-auto items-center justify-between gap-2">
+      <span class="before:mr-[.6rem] before:inline-block before:size-[.65rem] before:rounded-full before:bg-(--cost)">{t(cost)}</span>
+      <span class="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 text-sub has-aria-invalid:border-brand focus-within:outline-2 focus-within:outline-orange-500">
+        <input id={cost} class="focus-visible:outline-none! w-16 py-2 text-right text-ink tabular-nums sm:w-24" inputmode="decimal" type="text" autocomplete="off" placeholder="—" aria-describedby="cost-error" /> €
+      </span>
+    </label>)}
+    <p id="cost-error" role="alert" hidden class="mb-4 text-brand">{t("monthly_error")}</p>
+    <div class="my-7 flex h-3 overflow-hidden rounded-2xl bg-line" aria-hidden="true">{costs.map(() => <i class="basis-0 bg-(--cost) motion-safe:transition-[flex-grow] motion-safe:duration-250 motion-safe:ease-out"></i>)}</div>
+    <div class="flex flex-wrap items-baseline justify-between gap-2 font-medium">
+      {t("monthly_total")}
+      <output for={costs.join(" ")} class="text-2xl tabular-nums">—</output>
+    </div>
+    <div class="mt-2 flex flex-wrap justify-between gap-2 text-sub">{t("cost_year")}<span class="year tabular-nums">—</span></div>
+  </div>
+</section>
+<script>
+  const calculator = document.querySelector<HTMLElement>("#hosting-costs");
+  const total = calculator?.querySelector("output");
+  const error = calculator?.querySelector<HTMLElement>("#cost-error");
+  const year = calculator?.querySelector(".year");
+  if (calculator && total && year && error) {
+    const fields = [...calculator.querySelectorAll("input")];
+    const bars = calculator.querySelectorAll("i");
+    const euros = new Intl.NumberFormat(document.documentElement.lang, {style: "currency", currency: "EUR"});
+    const update = () => {
+      let cents = 0;
+      let valid = true;
+      for (const [i, field] of fields.entries()) {
+        const value = field.value.trim();
+        const [whole, fraction = ""] = value.split(/[.,]/);
+        const amount = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+        const accepted = !value || (/^(?:\d+(?:[.,]\d{0,2})?|[.,]\d{1,2})$/.test(value) && Number.isSafeInteger((cents + amount) * 12));
+        bars[i].style.flexGrow = String(accepted ? amount : 0);
+        field.setAttribute("aria-invalid", String(!accepted));
+        if (accepted) cents += amount;
+        else valid = false;
+      }
+      error.hidden = valid;
+      const show = valid && fields.some(field => field.value.trim());
+      total.value = show ? euros.format(cents / 100) : "—";
+      year.textContent = show ? euros.format(cents * 12 / 100) : "—";
+      calculator.toggleAttribute("data-invalid", !valid);
+    };
+    calculator.hidden = false;
+    calculator.addEventListener("input", update);
+    update();
+  }
+</script>
+<style>
+  label:first-child, i:first-child {--cost:#eb7427;}
+  label:nth-child(2), i:nth-child(2) {--cost:#628ac9;}
+  label:nth-child(3), i:nth-child(3) {--cost:#5c9d83;}
+  [data-invalid] i {opacity:0;}
+</style>

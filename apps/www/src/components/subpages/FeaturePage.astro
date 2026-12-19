@@ -1,0 +1,87 @@
+---
+import { IconChevronDown } from "@tabler/icons-react";
+import { features } from "../../lib/features";
+import type { FeaturePage } from "../../lib/navigation";
+import { docsRoot } from "../../lib/navigation";
+import { m } from "../../paraglide/messages.js";
+import type { Locale } from "../../paraglide/runtime.js";
+import AccessCheck from "../examples/AccessCheck.astro";
+import DeadlineCalendar from "../examples/DeadlineCalendar.astro";
+import HostingCosts from "../examples/HostingCosts.astro";
+import InvoiceReview from "../examples/InvoiceReview.astro";
+import Libraries from "../examples/Libraries.astro";
+import LibrarySearch from "../examples/LibrarySearch.astro";
+import Restore from "../examples/Restore.astro";
+import Scanner from "../examples/Scanner.astro";
+import Schematic from "../examples/Schematic.astro";
+import HomeActions from "../HomeActions.astro";
+import FeatureDetails from "./FeatureDetails.astro";
+import Related from "./Related.astro";
+import Subpage from "./Subpage.astro";
+
+interface Props {
+  dashboard: string;
+  hosting: string;
+  locale: Locale;
+  page: FeaturePage;
+}
+const { page, locale, dashboard, hosting } = Astro.props;
+const { guide, questions, related } = features[page];
+const t = (id: keyof typeof m) => m[id]({}, { locale });
+---
+<Subpage eyebrow={t(page)} title={t(`${page}_lead`)} description={t(`${page}_text`)}>
+  <HomeActions slot="actions" {locale} {dashboard} {hosting} guide={`${docsRoot}/${guide}/`} />
+  <Fragment slot="preview">
+    {page === "search" && <LibrarySearch {locale} />}
+    {page === "dates" && <DeadlineCalendar {locale} />}
+    {page === "scan" && <Scanner {locale} />}
+    {page === "spaces" && <Libraries {locale} />}
+    {page === "review" && <InvoiceReview {locale} />}
+    {page === "access" && <AccessCheck {locale} />}
+    {page === "encryption" && <Restore {locale} />}
+    {page === "pricing" && <HostingCosts {locale} />}
+    {(page === "upload" || page === "privacy") && <Schematic {page} {locale} />}
+  </Fragment>
+
+  <FeatureDetails {page} {locale} />
+  <section class="faq grid gap-5 border-t border-line pt-10 md:grid-cols-[2fr_3fr] md:pt-16">
+    <h2 class="section-title">{t("questions")}</h2>
+    <div>
+      {questions.map(question => (
+        <details class="group border-line not-last:border-b">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-6 text-lg font-medium tracking-tight hover:text-brand md:text-xl">
+            {t(question)}
+            <IconChevronDown aria-hidden="true" size={20} className="shrink-0 text-sub group-open:rotate-180" />
+          </summary>
+          <div class="overflow-hidden">
+            <p class="max-w-prose pb-7 pr-6 text-base leading-relaxed text-sub md:text-lg">{t(`${question}_answer`)}</p>
+          </div>
+        </details>
+      ))}
+    </div>
+  </section>
+  <Related pages={related} {locale} />
+</Subpage>
+<style>
+  summary::-webkit-details-marker { display: none; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .faq { --unfold: 260ms cubic-bezier(.2, .7, .2, 1); }
+    summary :global(svg) { transition: rotate var(--unfold); }
+
+    details::details-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition:
+        grid-template-rows var(--unfold),
+        opacity var(--unfold),
+        content-visibility var(--unfold) allow-discrete;
+    }
+
+    details[open]::details-content {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+  }
+</style>

@@ -1,0 +1,115 @@
+---
+import Brand from "@papersearch/ui/Brand.astro";
+import { siteThemeScript } from "@papersearch/ui/site-theme";
+import { Moon, Sun } from "lucide-react";
+import FooterBoard from "../components/site/FooterBoard.astro";
+import { LanguageMenu } from "../components/site/LanguageMenu";
+import { NavigationMenu } from "../components/site/NavigationMenu";
+import { m } from "../paraglide/messages.js";
+import "../style.css";
+import type { navigation, Page } from "../lib/navigation";
+import { pendingPages } from "../lib/navigation";
+import type { Locale } from "../paraglide/runtime.js";
+import { locales } from "../paraglide/runtime.js";
+
+interface Props {
+  dashboard: string;
+  locale: Locale;
+  nav: ReturnType<typeof navigation>;
+  page: Page | undefined;
+}
+
+const { dashboard, locale: language, nav, page } = Astro.props;
+const hosting = nav.hosting.href;
+const languages = locales.map((locale) => ({
+  locale,
+  name:
+    new Intl.DisplayNames([locale], { type: "language" }).of(locale) ?? locale,
+}));
+const options = { locale: language };
+const title = page ? m[page]({}, options) : undefined;
+---
+
+<!doctype html>
+<html lang={language}>
+  <head>
+    <meta charset="UTF-8" />
+    <script is:inline set:html={siteThemeScript()} />
+    {page && <meta name="description" content={m[`${page}_text`]({}, options)} />}
+    {pendingPages.some(slug => slug === page) && <meta name="robots" content="noindex" />}
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href="/fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin />
+    <title>{title ? title + " – Papersearch" : m.title({}, options)}</title>
+  </head>
+  <body>
+    <header class="flex items-center gap-2 px-(--gutter) max-[961px]:min-h-16">
+      <Brand href={nav.home} />
+      <NavigationMenu client:load {...nav} />
+      <div class="flex items-center gap-3 text-[15px] font-[480] max-[961px]:hidden *:flex *:min-h-9.5 *:items-center *:justify-center *:rounded-full *:whitespace-nowrap">
+        <a class="px-2.5 hover:bg-(--hover)" href={dashboard}>{m.login({}, options)}</a>
+        <a class="bg-ink px-5.25 py-3 text-surface hover:opacity-84" href={hosting}>{m.get_started({}, options)}</a>
+      </div>
+      <button type="button" class="burger ms-auto grid size-11 cursor-pointer place-items-center min-[961px]:hidden" popovertarget="mobile-nav" aria-label={nav.name}>
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M3 5h18M3 12h18M3 19h18" />
+          <path d="M5 5l14 14M19 5 5 19" />
+        </svg>
+      </button>
+      <nav class="inset-x-0 top-16 bottom-auto m-0 h-[calc(100dvh-64px)] w-full overflow-y-auto overscroll-contain bg-surface px-(--gutter) pt-2 pb-6 text-ink min-[961px]:hidden [&_a]:block [&_a]:py-3" id="mobile-nav" popover="auto" aria-label={nav.name}>
+        {nav.menus.map(menu => (
+          <details name="mobile-section">
+            <summary class="flex cursor-pointer justify-between py-3">{menu.title}</summary>
+            {menu.groups.map(group => (
+              <section class="ps-4">
+                <h2 class="pt-3 text-[14px] text-sub">{group.title}</h2>
+                {group.links.map(link => <a href={link.href}>{link.title}</a>)}
+              </section>
+            ))}
+          </details>
+        ))}
+        <a href={nav.pricing.href}>{nav.pricing.title}</a>
+        <a href={dashboard}>{m.login({}, options)}</a>
+        <a class="mt-3 rounded-full bg-ink px-5.25 text-surface hover:opacity-84 text-center" href={hosting}>{m.get_started({}, options)}</a>
+      </nav>
+    </header>
+    <slot />
+    <footer>
+      <nav aria-label={m.footer_navigation({}, options)} class="mt-16 grid grid-cols-4 items-start gap-8 border-t border-line px-(--gutter) py-[clamp(2.5rem,5vw,5rem)] max-[961px]:grid-cols-2 max-[961px]:gap-x-4 [&_h2]:mb-3 [&_h2]:text-[0.875rem] [&_h2]:text-sub">
+        <div class="grid justify-items-start gap-6 max-[481px]:col-span-full">
+          <Brand href={nav.home} placement="footer" />
+          <div class="flex flex-wrap items-center gap-2">
+            <LanguageMenu client:load current={language} label={m.language({}, options)} languages={languages} />
+            <button
+              type="button"
+              data-theme-toggle
+              aria-label={m.toggle_theme({}, options)}
+              title={m.toggle_theme({}, options)}
+              class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-line hover:bg-(--hover)"
+            >
+              <Sun aria-hidden="true" size={18} className="dark:hidden" />
+              <Moon aria-hidden="true" size={18} className="hidden dark:block" />
+            </button>
+          </div>
+        </div>
+        {nav.menus.slice(0, 2).map(menu => (
+          <section>
+            <h2>{menu.title}</h2>
+            <ul>
+              {menu.groups.flatMap(group => group.links).map(link => (
+                <li><a class="inline-flex min-h-9 items-center py-1 wrap-anywhere underline-offset-4 hover:underline" href={link.href}>{link.title}</a></li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        <section class="max-[481px]:col-span-full">
+          <h2>{m.legal({}, options)}</h2>
+          <ul>
+            {nav.legal.map(link => <li><a class="inline-flex min-h-9 items-center py-1 wrap-anywhere underline-offset-4 hover:underline" href={link.href}>{link.title}</a></li>)}
+          </ul>
+        </section>
+      </nav>
+      <FooterBoard locale={language} />
+    </footer>
+  </body>
+</html>

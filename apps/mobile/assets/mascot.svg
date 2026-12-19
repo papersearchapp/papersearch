@@ -1,0 +1,16 @@
+<svg
+  height="80"
+  viewBox="0 0 80 80"
+  width="80"
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <title>Papersearch</title>
+  <path
+    d="M25 0H30A50 50 0 0 1 80 50V55A25 25 0 0 1 55 80H8A8 8 0 0 1 0 72V25A25 25 0 0 1 25 0Z
+    M37 37.5a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0-15 0
+    M52 25a7 7 0 1 0 14 0a7 7 0 1 0-14 0"
+    fill-rule="evenodd"
+  />
+  <circle cx="48.5" cy="35.5" r="3.5" />
+  <circle cx="63" cy="22" r="3" />
+</svg>

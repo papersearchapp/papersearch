@@ -1,0 +1,16 @@
+---
+interface Props {
+  decorative?: boolean;
+  hero?: boolean;
+}
+const { decorative, hero } = Astro.props;
+---
+<div
+  aria-hidden={decorative || undefined}
+  class:list={[
+    "grid min-w-0 place-items-center rounded-3xl bg-(--hover)",
+    hero ? "@container grid-cols-1 content-center gap-4 px-[clamp(1rem,3vw,2.5rem)] py-6 wrap-anywhere min-[900px]:min-h-[34rem]" : "min-h-60 p-5 md:min-h-80",
+  ]}
+>
+  <slot />
+</div>

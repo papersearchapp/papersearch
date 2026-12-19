@@ -1,0 +1,32 @@
+---
+import type { FeaturePage } from "../../lib/navigation";
+import { m } from "../../paraglide/messages.js";
+import type { Locale } from "../../paraglide/runtime.js";
+import PaperDrawing from "../drawings/PaperDrawing.astro";
+import ProcessDrawing from "../drawings/ProcessDrawing.astro";
+import TopicGrid from "./TopicGrid.astro";
+
+interface Props {
+  locale: Locale;
+  pages: readonly FeaturePage[];
+}
+const { pages, locale } = Astro.props;
+const title = m.more_topics({}, { locale });
+---
+<nav aria-label={title}>
+  <TopicGrid {title}>
+    {pages.map(page => (
+      <a href={`/${page}/`} class="group max-md:flex-row! max-md:items-center hover:text-brand">
+        <div class="mx-auto mt-auto mb-4 h-40 w-full max-w-48 max-md:m-0 max-md:h-16 max-md:w-18 max-md:flex-none motion-safe:transition-transform motion-safe:group-hover:-translate-y-1">
+          {page === "upload" || page === "privacy"
+            ? <ProcessDrawing step={page === "upload" ? 0 : "private"} />
+            : <PaperDrawing {page} />}
+        </div>
+        <h3 class="flex w-full items-center justify-between gap-3">
+          {m[page]({}, {locale})}
+          <span aria-hidden="true">→</span>
+        </h3>
+      </a>
+    ))}
+  </TopicGrid>
+</nav>

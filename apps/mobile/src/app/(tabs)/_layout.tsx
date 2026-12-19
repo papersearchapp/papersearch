@@ -1,32 +1,24 @@
-import { Tabs } from "expo-router";
-import { Files, ScanLine } from "lucide-react-native";
-import { t } from "../../libs/api";
-import { useWorkspace } from "../../libs/workspace";
+import { NativeTabs } from "expo-router/native-tabs";
+import { useMessages } from "../../libs/locale";
+
+const { Icon, Label: TabLabel } = NativeTabs.Trigger;
+
 export default function TabsLayout() {
-  const { bg, muted, dark } = useWorkspace();
+  const m = useMessages();
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: { backgroundColor: bg },
-        tabBarInactiveTintColor: muted,
-        tabBarActiveTintColor: dark ? "#ff805a" : "#b7370f",
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: t("Documents", "Dokumente"),
-          tabBarIcon: ({ color }) => <Files color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="scan"
-        options={{
-          title: t("Scan", "Scannen"),
-          tabBarIcon: ({ color }) => <ScanLine color={color} />,
-        }}
-      />
-    </Tabs>
+    <NativeTabs labelStyle={{ fontFamily: "Allo500" }}>
+      <NativeTabs.Trigger name="(library)">
+        <Icon md="photo_library" sf="photo.fill.on.rectangle.fill" />
+        <TabLabel>{m.library({})}</TabLabel>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="upload">
+        <Icon md="upload_file" sf="square.and.arrow.up.fill" />
+        <TabLabel>{m.upload({})}</TabLabel>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="search" role="search">
+        <Icon md="search" sf="magnifyingglass" />
+        <TabLabel>{m.search({})}</TabLabel>
+      </NativeTabs.Trigger>
+    </NativeTabs>
   );
 }

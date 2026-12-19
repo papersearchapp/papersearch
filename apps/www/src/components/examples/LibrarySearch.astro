@@ -1,0 +1,88 @@
+---
+import { IconFileText, IconSearch, IconTag, IconX } from "@tabler/icons-react";
+import { m } from "../../paraglide/messages.js";
+import type { Locale } from "../../paraglide/runtime.js";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = (id: keyof typeof m) => m[id]({}, { locale });
+const examples = [
+  [
+    `${t("board_invoice")}-042.pdf`,
+    `${t("feature_repair")} · 49 €`,
+    t("library_bike"),
+  ],
+  [`${t("library_lease")}.pdf`, t("sample_lease"), t("personal")],
+  [`${t("library_receipt")}.jpg`, t("sample_light"), t("shop")],
+];
+---
+<section id="library-search" class="w-full min-w-0 max-w-md" aria-label={t("sample_library")}>
+  <p class="example-caption mb-5">{t("sample_search")}</p>
+  <div class="example-card focus-within:outline-2 focus-within:outline-[#ee7229]">
+    <div class="flex items-center gap-3 p-4 sm:p-5 @max-[331px]:gap-1.5 @max-[331px]:p-2">
+      <IconSearch className="shrink-0 text-brand" aria-hidden="true"/>
+      <input type="search" aria-label={t("preview_search")} autocomplete="off" class="min-w-0 flex-1 focus-visible:outline-none! @max-[331px]:text-base text-lg sm:text-2xl" placeholder={t("preview_search")} value={t("feature_repair")} />
+      <button type="button" class="clear grid cursor-pointer size-10 shrink-0 place-items-center rounded-full hover:bg-(--hover)" aria-label={t("preview_reset")}><IconX size={20}/></button>
+    </div>
+    <div aria-live="polite">
+      {examples.map(([name, text, tag]) => (
+        <div class="result flex @max-[401px]:grid @max-[401px]:grid-cols-[auto_1fr] @max-[401px]:gap-[.6rem] items-center gap-4 border-t border-line p-4 sm:px-5">
+          <IconFileText size={32} stroke={1.4} className="shrink-0 text-sub"/>
+          <div class="min-w-0 grow">
+            <strong class="font-medium" data-field>{name}</strong>
+            <p class="mt-1 text-sub" data-field>{text}</p>
+          </div>
+          <span class="@max-[401px]:col-start-2 flex min-w-0 items-center gap-2 text-sm text-sub"><IconTag size={16}/><span data-field>{tag}</span></span>
+        </div>
+      ))}
+      <p hidden class="empty border-t border-line p-6 text-center text-sub">{t("preview_empty")}</p>
+    </div>
+  </div>
+  <div class="mt-5 flex flex-wrap justify-center gap-2">
+    {[t("feature_repair"), "042", t("library_bike"), t("library_lease")].map(term =>
+      <button type="button" class="cursor-pointer aria-pressed:bg-ink aria-pressed:text-surface @max-[331px]:px-3 rounded-full border border-current/20 px-4 py-2 text-sm hover:bg-surface">{term}</button>)}
+  </div>
+</section>
+<style>
+  input::-webkit-search-cancel-button { display:none; }
+  .result :global(mark) { color:inherit; background:light-dark(#ffdeb5,#864018); border-radius:3px; }
+</style>
+<script>
+  const library = document.querySelector("#library-search");
+  const input = library?.querySelector("input");
+  if (library && input) {
+    const rows = [...library.querySelectorAll<HTMLElement>(".result")];
+    const suggestions = library.querySelectorAll("button:not(.clear)");
+    const empty = library.querySelector<HTMLElement>(".empty");
+    const render = () => {
+      const term = input.value.trim().toLowerCase();
+      for (const row of rows) {
+        let found = !term;
+        for (const field of row.querySelectorAll("[data-field]")) {
+          const value = field.textContent ?? "";
+          const index = value.toLowerCase().indexOf(term);
+          field.textContent = value;
+          if (!term || index < 0) continue;
+          found = true;
+          const match = document.createElement("mark");
+          match.textContent = value.slice(index,index+term.length);
+          field.replaceChildren(value.slice(0,index),match,value.slice(index+term.length));
+        }
+        row.hidden = !found;
+      }
+      if (empty) empty.hidden = rows.some(row => !row.hidden);
+      for (const button of suggestions) button.setAttribute("aria-pressed", String(button.textContent?.toLowerCase() === term));
+    };
+    for (const button of library.querySelectorAll("button")) {
+      button.addEventListener("click", () => {
+        input.value = button.classList.contains("clear") ? "" : button.textContent ?? "";
+        render();
+        if (!input.value) input.focus();
+      });
+    }
+    input.addEventListener("input", render);
+    render();
+  }
+</script>

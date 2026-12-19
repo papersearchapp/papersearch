@@ -1,0 +1,22 @@
+---
+import { m } from "../../paraglide/messages.js";
+import type { Locale } from "../../paraglide/runtime.js";
+import ProcessDrawing from "../drawings/ProcessDrawing.astro";
+
+interface Props {
+  hosting: string;
+  locale: Locale;
+}
+const options = { locale: Astro.props.locale };
+---
+<section class="mx-auto my-32 grid max-w-6xl items-center gap-10 text-left md:grid-cols-2 md:gap-20">
+  <div class="mx-auto w-4/5 max-w-sm">
+    <ProcessDrawing step="private" />
+  </div>
+  <div class="grid gap-5">
+    <h2 class="text-balance text-3xl font-medium tracking-tight lg:text-5xl">{m.own_title({}, options)}</h2>
+    <p class="text-lg text-sub">{m.own_body({}, options)}</p>
+    <p class="text-lg text-sub">{m.own_models({}, options)}</p>
+    <a class="w-fit font-medium text-brand hover:underline" href={Astro.props.hosting}>{m.own_link({}, options)} <span aria-hidden="true">→</span></a>
+  </div>
+</section>

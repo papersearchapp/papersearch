@@ -4,30 +4,40 @@
   "type": "module",
   "main": "expo-router/entry",
   "scripts": {
-    "build": "expo export --platform ios",
-    "dev": "expo start",
+    "build": "bun run i18n && expo export --platform ios",
+    "dev": "bun run i18n && expo start",
+    "i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy baseLocale --is-server false --disable-async-local-storage --output-structure locale-modules",
     "lint": "biome check .",
-    "test": "bun test --pass-with-no-tests",
-    "typecheck": "tsc --noEmit"
+    "test": "bun run i18n && bun test --pass-with-no-tests",
+    "typecheck": "bun run i18n && tsc --noEmit"
   },
   "dependencies": {
+    "@expo/ui": "~58.1.2",
     "@papersearch/contracts": "workspace:*",
+    "@shopify/flash-list": "~2.3.2",
     "effect": "4.2.1",
     "expo": "latest",
-    "expo-blur": "latest",
     "expo-constants": "~58.0.16",
     "expo-document-picker": "latest",
+    "expo-font": "~58.0.12",
+    "expo-glass-effect": "~58.0.6",
+    "expo-haptics": "~58.0.8",
+    "expo-image": "~58.0.19",
     "expo-image-manipulator": "latest",
     "expo-image-picker": "latest",
     "expo-linking": "~58.0.17",
     "expo-localization": "latest",
     "expo-router": "~58.1.0",
     "expo-secure-store": "latest",
-    "lucide-react-native": "latest",
+    "expo-symbols": "~58.0.5",
+    "expo-system-ui": "~58.0.7",
     "react": "19.3.0",
     "react-native": "0.88.2",
     "react-native-safe-area-context": "~5.11.1",
-    "react-native-screens": "~4.31.0",
-    "react-native-svg": "latest"
+    "react-native-screens": "~4.31.0"
+  },
+  "devDependencies": {
+    "@inlang/paraglide-js": "latest",
+    "@inlang/plugin-message-format": "latest"
   }
 }

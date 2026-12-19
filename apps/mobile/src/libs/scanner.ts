@@ -3,7 +3,8 @@ import * as Documents from "expo-document-picker";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as Photos from "expo-image-picker";
 import { CameraPermissionDenied } from "../error";
-import { t, uploadDocument } from "./api";
+import { uploadDocument } from "./api";
+import { getMessages } from "./locale";
 
 export type Source = "camera" | "files" | "photos";
 
@@ -33,10 +34,7 @@ export const pick = Effect.fn("Scanner.pick")(function* (source: Source) {
   ) {
     return yield* Effect.fail(
       new CameraPermissionDenied({
-        message: t(
-          "Enable camera access in Settings.",
-          "Erlaube den Kamerazugriff in den Einstellungen."
-        ),
+        message: getMessages().camera_permission({}),
       })
     );
   }

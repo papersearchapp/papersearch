@@ -1,0 +1,54 @@
+---
+import { repository } from "../../lib/github";
+import type { pendingPages } from "../../lib/navigation";
+import { docsRoot } from "../../lib/navigation";
+import { m } from "../../paraglide/messages.js";
+import type { Locale } from "../../paraglide/runtime.js";
+import PaperDrawing from "../drawings/PaperDrawing.astro";
+import ProcessDrawing from "../drawings/ProcessDrawing.astro";
+import Related from "./Related.astro";
+import Subpage from "./Subpage.astro";
+
+interface Props {
+  locale: Locale;
+  page: (typeof pendingPages)[number];
+}
+const { page, locale } = Astro.props;
+const t = (id: keyof typeof m) => m[id]({}, { locale });
+---
+<Subpage eyebrow={page === "imprint" ? t("legal") : t("project")} title={t(page)} description={t(`${page}_text`)}>
+  <a slot="actions" class="mt-9 flex h-12 items-center gap-2 rounded-full bg-ink px-5 font-medium text-surface hover:opacity-85 sm:mt-12" href={page === "trust" ? `${docsRoot}/architecture/` : repository}>
+    {page === "trust" ? t("architecture") : "GitHub"} <span aria-hidden="true">↗</span>
+  </a>
+  <Fragment slot="preview">
+    {page === "brand" ? (
+      <div id="brand-preview" class="group example-card max-w-md overflow-hidden">
+        <div class="grid bg-[#f2f1ef] group-has-checked:bg-[#191917] group-has-checked:[&_img]:invert h-60 place-items-center">
+          <img src="/icon.svg" width="116" height="116" alt="Papersearch" />
+        </div>
+        <div class="grid gap-5 border-t border-line p-6">
+          <label class="grid gap-3">{t("logo_size")}<input type="range" min="32" max="212" value="116" class="w-full cursor-pointer accent-orange-500" /></label>
+          <label class="flex cursor-pointer items-center gap-3"><input type="checkbox" class="size-5 accent-orange-500"/>{t("logo_dark")}</label>
+          <a download="papersearch.svg" href="/icon.svg" class="text-brand hover:underline">{t("logo_download")} · SVG ↓</a>
+        </div>
+      </div>
+    ) : (
+      <div class="h-72 w-full max-w-sm">
+        {page === "trust" ? <ProcessDrawing step="private" /> : <PaperDrawing page="review" />}
+      </div>
+    )}
+  </Fragment>
+  {page === "trust" && <Related pages={["privacy", "access", "encryption"]} {locale} />}
+</Subpage>
+<script>
+  const slider = document.querySelector<HTMLInputElement>("#brand-preview [type=range]");
+  const mark = document.querySelector<HTMLImageElement>("#brand-preview img");
+  if (slider && mark) {
+    const resize = () => {
+      mark.width = slider.valueAsNumber;
+      mark.height = slider.valueAsNumber;
+    };
+    slider.addEventListener("input",resize);
+    resize();
+  }
+</script>

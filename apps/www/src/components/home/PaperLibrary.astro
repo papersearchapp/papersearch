@@ -1,0 +1,69 @@
+---
+import { Image } from "astro:assets";
+import paperwork from "../../assets/paperwork.png";
+import { m } from "../../paraglide/messages.js";
+import type { Locale } from "../../paraglide/runtime.js";
+
+interface Props {
+  locale: Locale;
+}
+const options = { locale: Astro.props.locale };
+const documents = [
+  m.library_bike({}, options),
+  m.library_lease({}, options),
+  m.library_receipt({}, options),
+];
+---
+<section id="paper-library" class="mx-auto max-w-6xl pt-[10svh] pb-[18svh]">
+  <h2 class="grid grid-cols-[1fr_30%_1fr] items-center gap-[3%] text-balance text-[clamp(1.15rem,2.6vw,2.125rem)] leading-[1.1] tracking-tight max-[761px]:grid-cols-1 max-[761px]:gap-5 max-[761px]:text-[1.65rem]">
+    <span class="words grid items-center text-center *:col-start-1 *:row-start-1 min-[761px]:text-right min-[761px]:last:text-left">
+      <span class="before" aria-hidden="true">{m.library_question({}, options)}</span>
+      <span class="after">{m.library_promise({}, options)}</span>
+    </span>
+    <span class="@container relative aspect-[2.35] overflow-hidden rounded-2xl bg-[light-dark(#f3f1ed,#302f2c)] max-[761px]:m-auto max-[761px]:w-full max-[761px]:max-w-[22rem]" aria-hidden="true">
+      <Image src={paperwork} alt="" width={900} format="webp" class="before absolute inset-0 size-full object-cover" />
+      <span class="after absolute inset-0 grid size-full grid-cols-3 items-center px-[5%] text-[3.5cqw] tracking-normal">
+        {documents.map((title) => (
+          <span class="[&_svg]:text-[#ee6428] nth-2:[&_svg]:text-[#6483a9] last:[&_svg]:text-[#71947d]">
+            <svg class="mx-auto mb-[2cqw] w-[73%]" viewBox="0 0 76 94" fill="none">
+              <rect x="1" y="1" width="74" height="92" rx="2" fill="white" stroke="#dedbd6"/>
+              <path d="M10 14h25" stroke="currentColor" stroke-width="5"/>
+              <path d="M10 26h46M10 31h55M10 36h36M10 50h56M10 56h56M10 62h56M10 68h56M44 80h22" stroke="#c1bdb7" stroke-width="2"/>
+              <path d="M10 44h56" stroke="currentColor" stroke-width="2"/>
+            </svg>
+            {title}
+          </span>
+        ))}
+      </span>
+    </span>
+    <span class="words grid items-center text-center *:col-start-1 *:row-start-1 min-[761px]:text-right min-[761px]:last:text-left">
+      <span class="before" aria-hidden="true">{m.library_subject({}, options)}</span>
+      <span class="after">{m.library_ending({}, options)}</span>
+    </span>
+  </h2>
+  <slot />
+</section>
+<style>
+  .before, [data-mess] .after { opacity: 0; }
+  [data-mess] .before { opacity: 1; }
+  @media (prefers-reduced-motion: no-preference) {
+    .before, .after { transition: opacity 350ms, transform 550ms cubic-bezier(.2,.7,.2,1); }
+    .words .before { transform: translateY(-45%); }
+    [data-mess] .words .before { transform: none; }
+    [data-mess] .after { transform: translateY(45%); }
+    img.before { transform: scale(1.16); }
+    [data-mess] img.before { transform: none; }
+  }
+</style>
+<script>
+  const story = document.querySelector("#paper-library h2");
+  if (story) {
+    const update = () => {
+      const bounds = story.getBoundingClientRect();
+      story.toggleAttribute("data-mess", bounds.top + bounds.height / 2 > window.innerHeight * 0.52);
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+  }
+</script>

@@ -1,29 +1,15 @@
 ---
-import Brand from "@papersearch/ui/Brand.astro";
-import { siteThemeScript } from "@papersearch/ui/site-theme";
-import { Moon, Sun } from "lucide-react";
-import FeaturePage from "../components/FeaturePage.astro";
-import ProjectPage from "../components/ProjectPage.astro";
-import { DashboardPreview } from "../DashboardPreview";
-import Features from "../Features.astro";
-import FooterBoard from "../FooterBoard.astro";
-import { stars } from "../github";
-import HomeActions from "../HomeActions.astro";
-import Hosting from "../Hosting.astro";
-import { LanguageMenu } from "../LanguageMenu";
-import { NavigationMenu } from "../NavigationMenu";
-import { isFeaturePage, navigation, pages, pendingPages } from "../navigation";
-import PaperLibrary from "../PaperLibrary.astro";
-import { m } from "../paraglide/messages.js";
+import HomePage from "../components/home/HomePage.astro";
+import FeaturePage from "../components/subpages/FeaturePage.astro";
+import ProjectPage from "../components/subpages/ProjectPage.astro";
+import SiteLayout from "../layouts/SiteLayout.astro";
+import { isFeaturePage, navigation, pages } from "../lib/navigation";
 import {
   baseLocale,
   cookieMaxAge,
   cookieName,
   isLocale,
-  locales,
 } from "../paraglide/runtime.js";
-import UploadProcess from "../UploadProcess.astro";
-import "../style.css";
 
 const slug = Astro.params.page;
 const page = pages.find((candidate) => candidate === slug);
@@ -53,132 +39,17 @@ const saved = Astro.cookies.get(cookieName)?.value;
 const language = isLocale(saved) ? saved : baseLocale;
 Astro.response.headers.set("Content-Language", language);
 const nav = navigation(language);
-const languages = locales.map((locale) => ({
-  locale,
-  name:
-    new Intl.DisplayNames([locale], { type: "language" }).of(locale) ?? locale,
-}));
-const options = { locale: language };
 const dashboard =
   import.meta.env.PUBLIC_URL ?? "https://dashboard.papersearch.localhost";
 const hosting = nav.hosting.href;
-const count = page ? undefined : await stars;
-const title = page ? m[page]({}, options) : undefined;
 ---
 
-<!doctype html>
-<html lang={language}>
-  <head>
-    <meta charset="UTF-8" />
-    <script is:inline set:html={siteThemeScript()} />
-    {page && <meta name="description" content={m[`${page}_text`]({}, options)} />}
-    {pendingPages.some(slug => slug === page) && <meta name="robots" content="noindex" />}
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preload" href="/fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin />
-    <title>{title ? title + " – Papersearch" : m.title({}, options)}</title>
-  </head>
-  <body>
-    <header>
-      <Brand href={nav.home} />
-      <NavigationMenu client:load {...nav} />
-      <div class="actions">
-        <a class="login" href={dashboard}>{m.login({}, options)}</a>
-        <a class="start" href={hosting}>{m.get_started({}, options)}</a>
-      </div>
-      <button type="button" class="burger" popovertarget="mobile-nav" aria-label={nav.name}>
-        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <path d="M3 5h18M3 12h18M3 19h18" />
-          <path d="M5 5l14 14M19 5 5 19" />
-        </svg>
-      </button>
-      <nav id="mobile-nav" popover="auto" aria-label={nav.name}>
-        {nav.menus.map(menu => (
-          <details name="mobile-section">
-            <summary>{menu.title}</summary>
-            {menu.groups.map(group => (
-              <section>
-                <h2>{group.title}</h2>
-                {group.links.map(link => <a href={link.href}>{link.title}</a>)}
-              </section>
-            ))}
-          </details>
-        ))}
-        <a href={nav.pricing.href}>{nav.pricing.title}</a>
-        <a href={dashboard}>{m.login({}, options)}</a>
-        <a class="start rounded-full text-center" href={hosting}>{m.get_started({}, options)}</a>
-      </nav>
-    </header>
-    {!page && <main class="px-(--gutter) pt-[clamp(5rem,11vw,12rem)] text-center">
-      <h1 class="hero">
-        <span class="block">
-          {m.hero_scan({}, options)}{" "}
-          <svg aria-hidden="true" viewBox="0 0 100 100" class="paper">
-            <rect x="18" y="12" width="65" height="80" rx="12" fill="#ffb331" transform="rotate(19 50 50)" />
-            <rect x="13" y="8" width="65" height="80" rx="12" fill="#ff720b" stroke="white" stroke-width="4" />
-            <path d="M37 33v15m17-15v15" stroke="white" stroke-width="9" stroke-linecap="round" />
-            <path d="M30 65h30" stroke="#ffb868" stroke-width="5" stroke-linecap="round" />
-          </svg>{" "}
-          {m.hero_scan_object({}, options)}
-        </span>
-        <span class="block">
-          {m.hero_find({}, options)}{" "}
-          <svg aria-hidden="true" viewBox="0 0 100 100" class="lens">
-            <path d="M61 61 86 86" stroke="#2154db" stroke-width="19" stroke-linecap="round" />
-            <circle cx="41" cy="41" r="38" fill="#148bff" />
-            <path d="M36 31v17m17-17v17" stroke="white" stroke-width="10" stroke-linecap="round" />
-          </svg>{" "}
-          {m.hero_find_object({}, options)}
-        </span>
-      </h1>
-      <HomeActions locale={language} {dashboard} {hosting} {count} />
-    <DashboardPreview client:visible language={language} />
-    <Features locale={language} />
-    <UploadProcess locale={language} />
-    <Hosting locale={language} {hosting} />
-    <PaperLibrary locale={language}>
-      <HomeActions locale={language} {dashboard} {hosting} {count} centered />
-    </PaperLibrary>
-    </main>}
-    {page && (isFeaturePage(page)
-      ? <FeaturePage {page} locale={language} {dashboard} {hosting} />
-      : <ProjectPage {page} locale={language} />)}
-    <footer>
-      <nav aria-label={m.footer_navigation({}, options)} class="footer-links">
-        <div class="footer-brand">
-          <Brand href={nav.home} placement="footer" />
-          <div class="flex flex-wrap items-center gap-2">
-            <LanguageMenu client:load current={language} label={m.language({}, options)} languages={languages} />
-            <button
-              type="button"
-              data-theme-toggle
-              aria-label={m.toggle_theme({}, options)}
-              title={m.toggle_theme({}, options)}
-              class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-line hover:bg-(--hover)"
-            >
-              <Sun aria-hidden="true" size={18} className="dark:hidden" />
-              <Moon aria-hidden="true" size={18} className="hidden dark:block" />
-            </button>
-          </div>
-        </div>
-        {nav.menus.slice(0, 2).map(menu => (
-          <section>
-            <h2>{menu.title}</h2>
-            <ul>
-              {menu.groups.flatMap(group => group.links).map(link => (
-                <li><a href={link.href}>{link.title}</a></li>
-              ))}
-            </ul>
-          </section>
-        ))}
-        <section>
-          <h2>{m.legal({}, options)}</h2>
-          <ul>
-            {nav.legal.map(link => <li><a href={link.href}>{link.title}</a></li>)}
-          </ul>
-        </section>
-      </nav>
-      <FooterBoard locale={language} />
-    </footer>
-  </body>
-</html>
+<SiteLayout {page} {nav} {dashboard} locale={language}>
+  {!page ? (
+    <HomePage locale={language} {dashboard} {hosting} />
+  ) : isFeaturePage(page) ? (
+    <FeaturePage {page} locale={language} {dashboard} {hosting} />
+  ) : (
+    <ProjectPage {page} locale={language} />
+  )}
+</SiteLayout>

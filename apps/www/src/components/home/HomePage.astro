@@ -1,0 +1,53 @@
+---
+import { stars } from "../../lib/github";
+import { m } from "../../paraglide/messages.js";
+import type { Locale } from "../../paraglide/runtime.js";
+import HomeActions from "../HomeActions.astro";
+import { DashboardPreview } from "../preview/DashboardPreview";
+import Features from "./Features.astro";
+import Hosting from "./Hosting.astro";
+import PaperLibrary from "./PaperLibrary.astro";
+import UploadProcess from "./UploadProcess.astro";
+
+interface Props {
+  dashboard: string;
+  hosting: string;
+  locale: Locale;
+}
+
+const { dashboard, hosting, locale: language } = Astro.props;
+const options = { locale: language };
+const count = await stars;
+---
+
+<main class="px-(--gutter) pt-[clamp(5rem,11vw,12rem)] text-center">
+  <h1 class="text-[min(8.2vw,7.5rem)] leading-[1.07] font-[450] tracking-[-0.065em] max-[961px]:text-start max-[961px]:text-[clamp(1.375rem,6.4vw,3rem)]">
+    <span class="block">
+      {m.hero_scan({}, options)}{" "}
+      <svg aria-hidden="true" viewBox="0 0 100 100" class="-rotate-10 inline-block w-[0.9em] align-[-0.1em] motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:rotate-0 motion-safe:hover:scale-109">
+        <rect x="18" y="12" width="65" height="80" rx="12" fill="#ffb331" transform="rotate(19 50 50)" />
+        <rect x="13" y="8" width="65" height="80" rx="12" fill="#ff720b" stroke="white" stroke-width="4" />
+        <path d="M37 33v15m17-15v15" stroke="white" stroke-width="9" stroke-linecap="round" />
+        <path d="M30 65h30" stroke="#ffb868" stroke-width="5" stroke-linecap="round" />
+      </svg>{" "}
+      {m.hero_scan_object({}, options)}
+    </span>
+    <span class="block">
+      {m.hero_find({}, options)}{" "}
+      <svg aria-hidden="true" viewBox="0 0 100 100" class="rotate-8 inline-block w-[0.9em] align-[-0.1em] motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:rotate-0 motion-safe:hover:scale-109">
+        <path d="M61 61 86 86" stroke="#2154db" stroke-width="19" stroke-linecap="round" />
+        <circle cx="41" cy="41" r="38" fill="#148bff" />
+        <path d="M36 31v17m17-17v17" stroke="white" stroke-width="10" stroke-linecap="round" />
+      </svg>{" "}
+      {m.hero_find_object({}, options)}
+    </span>
+  </h1>
+  <HomeActions locale={language} {dashboard} {hosting} {count} />
+  <DashboardPreview client:visible language={language} />
+  <Features locale={language} />
+  <UploadProcess locale={language} />
+  <Hosting locale={language} {hosting} />
+  <PaperLibrary locale={language}>
+    <HomeActions locale={language} {dashboard} {hosting} {count} centered />
+  </PaperLibrary>
+</main>

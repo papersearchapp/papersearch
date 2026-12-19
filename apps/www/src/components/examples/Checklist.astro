@@ -1,0 +1,32 @@
+---
+interface Props {
+  items: { label: string; value?: string; checked: boolean }[];
+  prompt: string;
+}
+const { prompt, items } = Astro.props;
+---
+<fieldset class="example-card max-w-md px-5 sm:px-7">
+  <legend class="sr-only">{prompt}</legend>
+  <div class="border-b border-line py-5 font-medium">
+    <slot name="heading" />
+  </div>
+  {items.map(({label, value, checked}) => (
+    <label class="flex cursor-pointer items-center justify-between gap-4 border-b border-line py-4">
+      <span>{label}{value && <small class="block text-sm text-sub">{value}</small>}</span>
+      <input type="checkbox" {checked} class="size-5 shrink-0 cursor-pointer accent-orange-500" />
+    </label>
+  ))}
+  <div class="py-5 font-medium" aria-live="polite">
+    <div class="missing text-brand"><slot name="missing" /></div>
+    <div class="ready"><slot name="ready" /></div>
+  </div>
+</fieldset>
+<p class="example-caption">{prompt}</p>
+<style>
+  fieldset:has(input:not(:checked)) .ready,
+  fieldset:not(:has(input:not(:checked))) .missing { display: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .missing, .ready { animation: reveal .2s ease-out; }
+  }
+  @keyframes reveal { from { opacity: 0; transform: translateY(.25rem); } }
+</style>

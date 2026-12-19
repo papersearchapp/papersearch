@@ -1,0 +1,21 @@
+---
+import { IconCheck, IconKey } from "@tabler/icons-react";
+import { m } from "../../paraglide/messages.js";
+import type { Locale } from "../../paraglide/runtime.js";
+import Checklist from "./Checklist.astro";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = (id: keyof typeof m) => m[id]({}, { locale });
+---
+<Checklist prompt={t("restore_prompt")} items={[
+  {label: t("database"), value: "PostgreSQL", checked: true},
+  {label: t("object_store"), value: "MinIO", checked: true},
+  {label: t("sample_key"), value: "FILE_KEY", checked: false},
+]}>
+  <span slot="heading" class="flex items-center gap-3"><IconKey size={23} className="text-brand"/>{t("restore")}</span>
+  <span slot="missing">{t("restore_missing")}</span>
+  <span slot="ready" class="flex items-center gap-3"><IconCheck size={21}/>{t("restore_ready")}</span>
+</Checklist>

@@ -1,0 +1,25 @@
+---
+import { features } from "../../lib/features";
+import type { FeaturePage } from "../../lib/navigation";
+import { m } from "../../paraglide/messages.js";
+import type { Locale } from "../../paraglide/runtime.js";
+import TopicGrid from "./TopicGrid.astro";
+
+interface Props {
+  locale: Locale;
+  page: FeaturePage;
+}
+const { page, locale } = Astro.props;
+const t = (id: keyof typeof m) => m[id]({}, { locale });
+---
+<section>
+  <TopicGrid title={t(`${page}_heading`)}>
+    {features[page].steps.map(([title, detail], i) => (
+      <article>
+        <span class="mb-3 grid size-8 place-items-center rounded-full bg-surface text-sm font-medium text-brand tabular-nums">{i+1}</span>
+        <h3>{t(title)}</h3>
+        <p class="leading-relaxed text-sub lg:text-lg">{t(detail)}</p>
+      </article>
+    ))}
+  </TopicGrid>
+</section>

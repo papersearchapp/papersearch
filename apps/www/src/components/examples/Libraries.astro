@@ -1,0 +1,55 @@
+---
+import { IconFolder, IconUsers } from "@tabler/icons-react";
+import { m } from "../../paraglide/messages.js";
+import type { Locale } from "../../paraglide/runtime.js";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = (id: keyof typeof m) => m[id]({}, { locale });
+const folders = [
+  {
+    title: t("personal"),
+    people: "Alex",
+    files: [t("library_lease"), t("board_statement")],
+  },
+  {
+    title: t("shop"),
+    people: "Alex + Sam",
+    files: [t("library_bike"), t("library_receipt"), t("board_invoice")],
+  },
+];
+---
+<div class="folders mx-auto w-full max-w-md">
+  <p class="example-caption mb-6">{t("sample_switch")}</p>
+  <div class="flex items-end gap-[.3rem]">
+    {folders.map(({title},i)=><label>
+      <input class="peer sr-only" type="radio" name="space" value={i} checked={i===1}/>
+      <span class="flex cursor-pointer items-center justify-center gap-2 rounded-t-2xl bg-line px-[clamp(.6rem,4cqw,2rem)] py-4 font-medium hover:underline peer-checked:bg-surface peer-checked:text-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#ef7426]"><IconFolder size={20}/>{title}</span>
+    </label>)}
+  </div>
+  <div aria-live="polite">
+    {folders.map(({people,files})=><div class="folder example-card overflow-hidden rounded-tl-none px-2 py-8">
+      <div class="flex items-center justify-center gap-2 text-sm font-medium"><IconUsers size={18}/>{t("members")} · {people}</div>
+      <div class="mx-auto mt-10 mb-4 flex justify-center">
+        {files.map((file,i)=><div class="sheet -mx-[.4%] w-[32%] max-w-40 rotate-(--angle) rounded-[.3rem] bg-white p-[.45rem] text-center text-[clamp(.65rem,3cqw,.9rem)] text-[#272421] wrap-anywhere shadow-[0_8px_18px_#2418001a]" style={`--angle:${(i-(files.length-1)/2)*7}deg;--delay:${i*50}ms`}>
+          <svg class="mb-2 w-full" aria-hidden="true" fill="none" viewBox="0 0 120 135">
+            <path d="M12 15H54" stroke={["#4a79ab","#ec6d29","#648d6f"][i]} stroke-width="8"/>
+            <path d="M12 33H95M12 41H78M12 55H108M12 65H108M12 75H108M12 85H76M12 112H40" stroke="#cbc8c0" stroke-width="3"/>
+            <path d="M60 115Q93 80 74 115Q94 101 88 114L107 111" stroke="#386ebc" stroke-width="2"/>
+          </svg>
+          {file}
+        </div>)}
+      </div>
+    </div>)}
+  </div>
+</div>
+<style>
+  .folders:has([value="0"]:checked) .folder:last-child,.folders:has([value="1"]:checked) .folder:first-child {display:none;}
+  @media(prefers-reduced-motion:no-preference) {
+    .sheet { animation:file .38s var(--delay) backwards; transition:translate .2s; }
+    .sheet:hover { translate:0 -.8rem; }
+  }
+  @keyframes file {from {opacity:0;transform:translateY(25%);}}
+</style>

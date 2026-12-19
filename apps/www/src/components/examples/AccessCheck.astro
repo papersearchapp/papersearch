@@ -1,0 +1,21 @@
+---
+import { IconFileText, IconLock, IconLockOpen } from "@tabler/icons-react";
+import { m } from "../../paraglide/messages.js";
+import type { Locale } from "../../paraglide/runtime.js";
+import Checklist from "./Checklist.astro";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = (id: keyof typeof m) => m[id]({}, { locale });
+---
+<Checklist prompt={t("sample_access")} items={[
+  {label: t("signed_in"), checked: true},
+  {label: t("in_team"), checked: false},
+  {label: t("in_space"), checked: true},
+]}>
+  <span slot="heading" class="flex items-center gap-3"><IconFileText size={23} className="text-brand"/>{t("board_invoice")}-042.pdf</span>
+  <span slot="missing" class="flex items-center gap-3"><IconLock size={21}/>{t("denied")}</span>
+  <span slot="ready" class="flex items-center gap-3"><IconLockOpen size={21}/>{t("allowed")}</span>
+</Checklist>

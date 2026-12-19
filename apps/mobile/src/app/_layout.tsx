@@ -1,21 +1,124 @@
-import { Stack } from "expo-router";
-import { ActivityIndicator } from "react-native";
-import { SessionContext, useSession } from "../libs/workspace";
+import { Effect, Result } from "effect";
+import { useFonts } from "expo-font";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
+import { useLayoutEffect, useState } from "react";
+import {
+  Alert,
+  Appearance,
+  Platform,
+  StatusBar,
+  useColorScheme,
+} from "react-native";
+import Allo400 from "../../assets/fonts/Allo400.ttf";
+import Allo500 from "../../assets/fonts/Allo500.ttf";
+import Allo600 from "../../assets/fonts/Allo600.ttf";
+import Allo700 from "../../assets/fonts/Allo700.ttf";
+import Allo800 from "../../assets/fonts/Allo800.ttf";
+import { Onboarding } from "../components/onboarding";
+import type { AppearancePreference } from "../libs/appearance";
+import {
+  AppearanceContext,
+  readPreference,
+  savePreference,
+} from "../libs/appearance";
+import { useMessages } from "../libs/locale";
+
 export default function RootLayout() {
-  const state = useSession();
-  if (state.token === undefined) {
-    return <ActivityIndicator />;
+  const m = useMessages();
+  const [preference, setPreference] = useState(() =>
+    Effect.runSync(readPreference)
+  );
+  const [loaded, error] = useFonts({
+    Allo400,
+    Allo500,
+    Allo600,
+    Allo700,
+    Allo800,
+  });
+  const [ready, setReady] = useState(false);
+
+  const scheme = useColorScheme();
+  const dark = (preference === "auto" ? scheme : preference) === "dark";
+
+  useLayoutEffect(() => {
+    Appearance.setColorScheme(preference);
+  }, [preference]);
+
+  function select(next: AppearancePreference) {
+    setPreference(next);
+    const saved = Effect.runSync(Effect.result(savePreference(next)));
+    if (Result.isFailure(saved)) {
+      Alert.alert(m.appearance_save_failed({}));
+    }
   }
+
+  if (!(loaded || error)) {
+    return null;
+  }
+  const base = dark ? DarkTheme : DefaultTheme;
+  const theme = loaded
+    ? {
+        ...base,
+        fonts: {
+          regular: { fontFamily: "Allo400", fontWeight: "normal" },
+          medium: { fontFamily: "Allo600", fontWeight: "normal" },
+          bold: { fontFamily: "Allo700", fontWeight: "normal" },
+          heavy: { fontFamily: "Allo800", fontWeight: "normal" },
+        } as const,
+      }
+    : base;
+  const ios = Platform.OS === "ios";
   return (
-    <SessionContext.Provider value={state}>
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={!!state.token}>
-          <Stack.Screen name="(tabs)" />
-        </Stack.Protected>
-        <Stack.Protected guard={!state.token}>
-          <Stack.Screen name="login" />
-        </Stack.Protected>
-      </Stack>
-    </SessionContext.Provider>
+    <AppearanceContext value={{ preference, select }}>
+      <ThemeProvider value={theme}>
+        <StatusBar barStyle={dark ? "light-content" : "dark-content"} />
+        {ready ? (
+          <Stack
+            screenOptions={{
+              headerTransparent: ios,
+              headerTitleAlign: "center",
+              headerTintColor: theme.colors.text,
+              headerShadowVisible: false,
+              headerStyle: {
+                backgroundColor: ios ? "transparent" : theme.colors.background,
+              },
+              scrollEdgeEffects: { top: "soft" },
+              headerBlurEffect:
+                ios && Number.parseInt(String(Platform.Version), 10) < 26
+                  ? "systemChromeMaterial"
+                  : undefined,
+              headerBackButtonDisplayMode: "minimal",
+            }}
+          >
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen
+              name="settings"
+              options={{
+                title: m.settings({}),
+              }}
+            />
+            <Stack.Screen
+              name="server"
+              options={{ title: m.server_connection({}) }}
+            />
+            <Stack.Screen name="privacy" options={{ title: m.privacy({}) }} />
+            <Stack.Screen
+              name="notifications"
+              options={{ title: m.notifications({}) }}
+            />
+            <Stack.Screen
+              name="appearance"
+              options={{ title: m.appearance({}) }}
+            />
+            <Stack.Screen
+              name="libraries"
+              options={{ title: m.libraries({}) }}
+            />
+          </Stack>
+        ) : (
+          <Onboarding onFinish={() => setReady(true)} />
+        )}
+      </ThemeProvider>
+    </AppearanceContext>
   );
 }
