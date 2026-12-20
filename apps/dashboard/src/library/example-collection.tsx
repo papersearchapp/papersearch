@@ -83,7 +83,7 @@ export function ExampleCollection() {
   const current = rows.find((d) => d.id === selected);
   return (
     <section>
-      {!rows.length && <p>{m.nothing()}</p>}
+      {!rows.length && <p>{m["library.nothing"]()}</p>}
       <DocumentGrid list={list}>
         {rows.map((d) => (
           <div
@@ -126,14 +126,14 @@ export function ExampleCollection() {
           <DialogContent
             aria-describedby={undefined}
             className="max-h-[90dvh] w-full max-w-[520px] gap-0 overflow-auto overscroll-y-none rounded-[18px] p-0"
-            closeLabel={m.close()}
+            closeLabel={m["common.close"]()}
           >
             <div className="flex items-center gap-3 py-3 pr-14 pl-4">
               <DialogTitle className="min-w-0 flex-1 truncate">
                 {current.title}
               </DialogTitle>
               <button
-                aria-label={m.bookmark()}
+                aria-label={m["library.bookmark"]()}
                 aria-pressed={bookmarks.includes(current.id)}
                 className="hover:bg-hover rounded-lg p-2"
                 onClick={() =>

@@ -88,7 +88,9 @@ export function Workspace({ profile }: { profile: Home }) {
       <Library
         key={space.id}
         spaceId={space.id}
-        spaceName={space.name === "Personal" ? m.personal() : space.name}
+        spaceName={
+          space.name === "Personal" ? m["workspace.personal"]() : space.name
+        }
       >
         {(navigation, upload) => (
           <ResizableSidebar setWidth={setSidebarWidth} width={sidebarWidth}>
@@ -97,7 +99,10 @@ export function Workspace({ profile }: { profile: Home }) {
                 <Select
                   items={profile.spaces.map((s) => ({
                     value: s.id,
-                    label: s.name === "Personal" ? m.personal() : s.name,
+                    label:
+                      s.name === "Personal"
+                        ? m["workspace.personal"]()
+                        : s.name,
                   }))}
                   onValueChange={(value) => {
                     if (value !== null) {
@@ -107,7 +112,7 @@ export function Workspace({ profile }: { profile: Home }) {
                   value={space.id}
                 >
                   <SelectTrigger
-                    aria-label={m.workspace()}
+                    aria-label={m["workspace.workspace"]()}
                     className="space-picker"
                   >
                     <SelectValue />
@@ -115,13 +120,15 @@ export function Workspace({ profile }: { profile: Home }) {
                   <SelectContent>
                     {profile.spaces.map((s) => (
                       <SelectItem key={s.id} value={s.id}>
-                        {s.name === "Personal" ? m.personal() : s.name}
+                        {s.name === "Personal"
+                          ? m["workspace.personal"]()
+                          : s.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
                 <SidebarTrigger
-                  aria-label={m.toggleSidebar()}
+                  aria-label={m["navigation.toggleSidebar"]()}
                   className="sidebar-toggle"
                 />
               </SidebarHeader>
@@ -147,7 +154,7 @@ export function Workspace({ profile }: { profile: Home }) {
                     }}
                   >
                     <FolderPlus />
-                    {m.create()}
+                    {m["workspace.create"]()}
                   </Button>
                   {space.admin && (
                     <Button
@@ -158,7 +165,7 @@ export function Workspace({ profile }: { profile: Home }) {
                       }}
                     >
                       <Users />
-                      {m.members()}
+                      {m["workspace.members"]()}
                     </Button>
                   )}
                   <Button
@@ -169,7 +176,7 @@ export function Workspace({ profile }: { profile: Home }) {
                     }}
                   >
                     <Users />
-                    {m.join()}
+                    {m["workspace.join"]()}
                   </Button>
                   {profile.invites.map((inv) => (
                     <Button
@@ -178,14 +185,14 @@ export function Workspace({ profile }: { profile: Home }) {
                       onClick={() => join.mutate(inv.id)}
                       variant="outline"
                     >
-                      {m.join()} · {inv.name}
+                      {m["workspace.join"]()} · {inv.name}
                     </Button>
                   ))}
                 </div>
                 <div className="flex items-center justify-between">
                   <Preferences />
                   <Button
-                    aria-label={m.signout()}
+                    aria-label={m["auth.signout"]()}
                     disabled={signOut.isPending}
                     onClick={() => signOut.mutate()}
                     size="icon"
@@ -195,12 +202,12 @@ export function Workspace({ profile }: { profile: Home }) {
                 </div>
                 <small>
                   <ShieldCheck />
-                  {m.local()}
+                  {m["processing.local"]()}
                 </small>
               </details>
               {profile.invites.length > 0 && (
                 <span className="text-sub">
-                  {profile.invites.length} · {m.join()}
+                  {profile.invites.length} · {m["workspace.join"]()}
                 </span>
               )}
               {notice && !modal && <p role="status">{notice}</p>}
@@ -220,10 +227,12 @@ export function Workspace({ profile }: { profile: Home }) {
         >
           <DialogContent
             aria-describedby={undefined}
-            closeLabel={m.close()}
+            closeLabel={m["common.close"]()}
             finalFocus={opener}
           >
-            <DialogTitle className="pr-8">{m[modal]()}</DialogTitle>
+            <DialogTitle className="pr-8">
+              {m[`workspace.${modal}`]()}
+            </DialogTitle>
             {modal === "members" ? (
               space.admin && <Members key={space.id} spaceId={space.id} />
             ) : (
@@ -273,7 +282,7 @@ function Members({ spaceId }: { spaceId: string }) {
       {invite.error && <p role="alert">{message(invite.error)}</p>}
       {invite.data && (
         <p role="status">
-          {m.sent()} {invite.data.code}
+          {m["workspace.sent"]()} {invite.data.code}
         </p>
       )}
     </>
@@ -289,7 +298,11 @@ function WorkspaceForm({
   pending: boolean;
   submit: (value: string, form: HTMLFormElement) => void;
 }) {
-  const label = { join: m.code, create: m.name, members: m.email }[action]();
+  const label = {
+    join: m["workspace.code"],
+    create: m["auth.name"],
+    members: m["auth.email"],
+  }[action]();
   return (
     <form
       className="my-0"
@@ -307,7 +320,9 @@ function WorkspaceForm({
         type={action === "members" ? "email" : "text"}
       />
       <Button disabled={pending} type="submit" variant="default">
-        {action === "members" ? m.send() : m[action]()}
+        {action === "members"
+          ? m["workspace.send"]()
+          : m[`workspace.${action}`]()}
       </Button>
     </form>
   );

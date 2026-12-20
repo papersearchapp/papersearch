@@ -49,13 +49,20 @@ export class DashboardApi extends Context.Service<DashboardApi>()(
         Config.withDefault(`http://127.0.0.1:${port}`)
       );
 
-      return Effect.fn("Dashboard.api")(function* <T>(
+      return Effect.fn("Dashboard.api")(function* <T, E, R>(
+        authHandler: (request: Request) => Effect.Effect<Response, E, R>,
         headers: Headers,
         path: string,
         schema: Schema.Decoder<T>,
         body?: Body
       ) {
-        const url = `${origin}/api/${path}`;
+        const isAuth = path.startsWith("auth/");
+        const base = isAuth
+          ? yield* Config.String("PUBLIC_URL").pipe(
+              Effect.mapError(() => unavailable)
+            )
+          : origin;
+        const url = `${base}/api/${path}`;
         let request = body
           ? HttpClientRequest.post(url)
           : HttpClientRequest.get(url);
@@ -73,14 +80,20 @@ export class DashboardApi extends Context.Service<DashboardApi>()(
           );
         }
 
-        const response = yield* client.execute(request).pipe(
-          Effect.provideService(FetchHttpClient.RequestInit, {
-            redirect: "error",
-          }),
-          // Keep search terms and session headers out of HTTP client spans.
-          Effect.provideService(HttpClient.TracerDisabledWhen, () => true),
-          Effect.mapError(() => unavailable)
-        );
+        const response = isAuth
+          ? yield* HttpClientRequest.toWeb(request).pipe(
+              Effect.flatMap(authHandler),
+              Effect.map((web) => HttpClientResponse.fromWeb(request, web)),
+              Effect.mapError(() => unavailable)
+            )
+          : yield* client.execute(request).pipe(
+              Effect.provideService(FetchHttpClient.RequestInit, {
+                redirect: "error",
+              }),
+              // Keep search terms and session headers out of HTTP client spans.
+              Effect.provideService(HttpClient.TracerDisabledWhen, () => true),
+              Effect.mapError(() => unavailable)
+            );
         if (response.status < 200 || response.status >= 300) {
           // Proxies can return HTML. Keep the original status in that case.
           const data = yield* response.json.pipe(

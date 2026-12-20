@@ -51,12 +51,15 @@ export function Inspector({
             className="bg-bg [&_img]:shadow-control block w-full cursor-default rounded-xl p-3 [&_img]:mx-auto [&_img]:max-h-[150px]"
             type="button"
           >
-            <img alt={m.preview()} src={documentAsset(url, "thumbnail")} />
+            <img
+              alt={m["document.preview"]()}
+              src={documentAsset(url, "thumbnail")}
+            />
           </DialogTrigger>
           <DialogContent
             aria-describedby={undefined}
             className="sm:max-w-2xl"
-            closeLabel={m.close()}
+            closeLabel={m["common.close"]()}
           >
             <DialogTitle className="pr-8 wrap-anywhere">
               {paper.name}
@@ -72,10 +75,10 @@ export function Inspector({
       {paper.status === "failed" && (
         <p role="status">
           {reason === "limits"
-            ? m.limits()
+            ? m["processing.limits"]()
             : reason === "encrypted" || reason === "locked_or_corrupt"
-              ? m.locked()
-              : m.unreadable()}
+              ? m["processing.locked"]()
+              : m["processing.unreadable"]()}
         </p>
       )}
       {data?.result?.generated?.values.summary && (
@@ -87,7 +90,7 @@ export function Inspector({
       </p>
       {!!paper.dates.length && (
         <p>
-          {m.deadlines()} · {paper.dates.join(", ")}
+          {m["navigation.deadlines"]()} · {paper.dates.join(", ")}
         </p>
       )}
       <Button
@@ -95,7 +98,7 @@ export function Inspector({
         render={
           <a download={paper.name} href={documentAsset(url, "original")}>
             <Download />
-            {m.download()}
+            {m["document.download"]()}
           </a>
         }
         variant="outline"
@@ -104,7 +107,10 @@ export function Inspector({
         <Select
           items={modes.map((value) => ({
             value,
-            label: value === "all" ? m.reprocess() : m[value](),
+            label:
+              value === "all"
+                ? m["document.reprocess"]()
+                : m[`document.${value}`](),
           }))}
           onValueChange={(value) =>
             choose(modes.find((item) => item === value) ?? "all")
@@ -112,7 +118,7 @@ export function Inspector({
           value={mode}
         >
           <SelectTrigger
-            aria-label={m.reprocess()}
+            aria-label={m["document.reprocess"]()}
             className="border-control-border bg-field w-full rounded-lg border p-[7px]"
           >
             <SelectValue />
@@ -120,7 +126,9 @@ export function Inspector({
           <SelectContent>
             {modes.map((value) => (
               <SelectItem key={value} value={value}>
-                {value === "all" ? m.reprocess() : m[value]()}
+                {value === "all"
+                  ? m["document.reprocess"]()
+                  : m[`document.${value}`]()}
               </SelectItem>
             ))}
           </SelectContent>
@@ -129,13 +137,13 @@ export function Inspector({
       {!pending(paper) && (
         <Button disabled={retry.isPending} onClick={() => retry.mutate(mode)}>
           <RefreshCw />
-          {m.retry()}
+          {m["document.retry"]()}
         </Button>
       )}
       {(retry.error || error) && (
         <p role="alert">{message(retry.error ?? error)}</p>
       )}
-      {related.length > 0 && <h3>{m.related()}</h3>}
+      {related.length > 0 && <h3>{m["document.related"]()}</h3>}
       {related.map((row) => (
         <Button key={row.id} onClick={() => select(row.id)}>
           <span className="block truncate">{row.name}</span>
@@ -143,22 +151,22 @@ export function Inspector({
       ))}
       {data?.result?.fields.length ? (
         <details>
-          <summary>{m.evidence()}</summary>
+          <summary>{m["document.evidence"]()}</summary>
           {data.result.fields.slice(0, 40).map((f) => (
             <p key={`${f.type}-${f.source.page}-${f.source.offset}`}>
               <small>
-                {m.page()} {f.source.page}
+                {m["document.page"]()} {f.source.page}
               </small>
               {f.source.line}
             </p>
           ))}
         </details>
       ) : null}
-      {text.length > 0 && <h3>{m.text()}</h3>}
+      {text.length > 0 && <h3>{m["document.text"]()}</h3>}
       {text.map((p) => (
         <article key={p.number}>
           <small>
-            {m.page()} {p.number}
+            {m["document.page"]()} {p.number}
           </small>
           <pre>{p.normalized}</pre>
         </article>

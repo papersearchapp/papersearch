@@ -14,13 +14,13 @@ interface Props {
 }
 const { locale, dashboard, hosting, count, centered } = Astro.props;
 const options = { locale };
-const signup = new URL(dashboard);
-signup.searchParams.set("mode", "signup");
+const login = new URL("/auth/login", dashboard).href;
+const register = new URL("/auth/register", dashboard).href;
 ---
       <div class:list={["mt-9 flex flex-wrap gap-3 text-[15px] font-medium sm:mt-12 sm:text-base", centered ? "justify-center" : "min-[961px]:justify-center"]}>
         <StartMenu client:load label={m.get_started({}, options)} optionsLabel={m.start_options({}, options)} links={[
-          {action: "register", href: signup.href, title: m.register({}, options)},
-          {action: "login", href: dashboard, title: m.login({}, options)},
+          {action: "register", href: register, title: m.register({}, options)},
+          {action: "login", href: login, title: m.login({}, options)},
           {action: "hosting", href: hosting, title: m.hosting({}, options)},
         ]} />
         <a href={Astro.props.guide ?? repository} class="flex h-12 items-center gap-2 rounded-full bg-(--hover) px-4 hover:bg-(--line) sm:px-5">

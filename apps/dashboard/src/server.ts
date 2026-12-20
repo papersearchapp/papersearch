@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-start/server";
 import { useNitroHooks as nitroHooks } from "nitro/app";
 import { runtime } from "./lib/runtime.server";
+import { paraglideMiddleware } from "./paraglide/server";
 
 if (import.meta.hot) {
   import.meta.hot.dispose(() => runtime.dispose());
@@ -23,7 +24,10 @@ export default createServerEntry<Register>({
         "Dashboard.request",
         request.method,
         new URL(request.url).pathname,
-        async () => await handle(request, options)
+        () =>
+          paraglideMiddleware(request, ({ request: localizedRequest }) =>
+            handle(localizedRequest, options)
+          )
       )
     );
   },

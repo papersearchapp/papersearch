@@ -6,7 +6,9 @@ export type ApiResult<T> =
 
 export class RequestFailed extends Error {
   constructor(readonly reason: FailureReason) {
-    super(reason === "expired" ? m.failure() : m[reason]());
+    super(
+      reason === "expired" ? m["errors.failure"]() : m[`errors.${reason}`]()
+    );
   }
 }
 
@@ -22,5 +24,5 @@ export function unwrap<T>(result: ApiResult<T>) {
 
 // Never render framework errors, validation details or upstream response bodies.
 export function message(error: unknown) {
-  return error instanceof RequestFailed ? error.message : m.failure();
+  return error instanceof RequestFailed ? error.message : m["errors.failure"]();
 }

@@ -39,12 +39,15 @@ export function ResizableSidebar({
     }
   }
   return (
-    <Sidebar closeLabel={m.close()} label={m.workspace()}>
+    <Sidebar
+      closeLabel={m["common.close"]()}
+      label={m["workspace.workspace"]()}
+    >
       <Resizable
         axis="x"
         handle={
           <button
-            aria-label={m.resizeSidebar()}
+            aria-label={m["navigation.resizeSidebar"]()}
             className="sidebar-resize"
             onClick={(event) => {
               if (event.detail === 0) {
@@ -58,7 +61,7 @@ export function ResizableSidebar({
                 commit(width + (event.key === "ArrowLeft" ? -10 : 10));
               }
             }}
-            title={m.resizeSidebar()}
+            title={m["navigation.resizeSidebar"]()}
             type="button"
           />
         }

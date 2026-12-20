@@ -30,3 +30,21 @@ test("web config rejects unsafe origins and incomplete mail settings", () => {
   const mail = settings({ ...smtp, MAIL_FROM: "user@example.org" });
   expect(Effect.runSync(mail).recovery).toBe(true);
 });
+
+test("verification requires a configured sender and SMTP relay", () => {
+  const values = {
+    PUBLIC_URL: "https://library.example.org",
+    AUTH_SECRET: "x".repeat(32),
+    EMAIL_VERIFICATION: "true",
+  };
+  expect(Effect.runSyncExit(settings(values))._tag).toBe("Failure");
+  expect(
+    Effect.runSync(
+      settings({
+        ...values,
+        SMTP_URL: "smtps://relay.example.org:465",
+        MAIL_FROM: "library@example.org",
+      })
+    ).requireEmailVerification
+  ).toBe(true);
+});

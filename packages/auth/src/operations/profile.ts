@@ -10,11 +10,13 @@ import {
   transaction,
 } from "@papersearch/db";
 import { Effect } from "effect";
+
 export interface Person {
   email: string;
   emailVerified: boolean;
   id: string;
 }
+
 export const insertSpace = Effect.fn("Workspace.insert")(function* (
   person: string,
   name: string

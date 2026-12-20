@@ -95,15 +95,6 @@ const json = Effect.fn("Api.json")(function* (request: Request) {
   )(body).pipe(Effect.mapError(() => invalid));
 });
 
-api.on(["GET", "POST"], "/api/auth/*", (c) =>
-  respond(
-    Effect.gen(function* () {
-      const { auth } = yield* Identity;
-      return yield* Effect.tryPromise(() => auth.handler(c.req.raw));
-    })
-  )
-);
-
 api.get("/api/home", (c) =>
   respond(
     Effect.gen(function* () {

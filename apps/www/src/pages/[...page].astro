@@ -1,4 +1,5 @@
 ---
+import { localeCookieDomain } from "@papersearch/ui/locale-cookie";
 import HomePage from "../components/home/HomePage.astro";
 import FeaturePage from "../components/subpages/FeaturePage.astro";
 import ProjectPage from "../components/subpages/ProjectPage.astro";
@@ -26,6 +27,7 @@ if (Astro.request.method === "POST") {
     return new Response(null, { status: 400 });
   }
   Astro.cookies.set(cookieName, locale, {
+    domain: localeCookieDomain(Astro.url.hostname),
     httpOnly: true,
     maxAge: cookieMaxAge,
     path: "/",

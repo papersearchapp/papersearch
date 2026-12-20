@@ -1,0 +1,66 @@
+import { expect, test } from "bun:test";
+import { SmtpTransportLive } from "@papersearch/mail";
+import { betterAuth } from "better-auth";
+import { ConfigProvider, Effect } from "effect";
+import { Identity, IdentityLive, loginUserGoogle } from "../src";
+
+const origin = "https://library.example.org";
+
+function startGoogle(credentials: Record<string, string>) {
+  return Effect.runPromise(
+    Effect.gen(function* () {
+      const identity = yield* Identity;
+      // Run the real OAuth API with in-memory state and no external services.
+      const { api } = betterAuth({
+        ...identity.auth.options,
+        database: undefined,
+        rateLimit: { enabled: false },
+      });
+      return yield* loginUserGoogle().pipe(
+        Effect.provideService(Identity, {
+          ...identity,
+          auth: { ...identity.auth, api },
+        })
+      );
+    }).pipe(
+      Effect.provide(IdentityLive),
+      Effect.provide(SmtpTransportLive),
+      Effect.provideService(
+        ConfigProvider.ConfigProvider,
+        ConfigProvider.fromEnvRecord({
+          PUBLIC_URL: origin,
+          AUTH_SECRET: crypto.randomUUID(),
+          DATABASE_URL: "postgres://localhost/unused",
+          ...credentials,
+        })
+      )
+    )
+  );
+}
+
+test("Google login requires both credentials", async () => {
+  await expect(
+    startGoogle({ GOOGLE_CLIENT_ID: "client" })
+  ).rejects.toMatchObject({
+    _tag: "GoogleLoginDisabled",
+  });
+});
+
+test("Google login returns an authorization URL and state cookie", async () => {
+  const { headers, url } = await startGoogle({
+    GOOGLE_CLIENT_ID: "client",
+    GOOGLE_CLIENT_SECRET: "test-secret",
+  });
+  expect(
+    headers.getSetCookie().some((cookie) => cookie.includes("HttpOnly"))
+  ).toBe(true);
+  const target = new URL(url);
+  expect(target.origin).toBe("https://accounts.google.com");
+  expect(target.searchParams.get("client_id")).toBe("client");
+  expect(target.searchParams.get("redirect_uri")).toBe(
+    `${origin}/api/auth/callback/google`
+  );
+  expect(target.searchParams.get("state")).toBeTruthy();
+  expect(target.searchParams.get("code_challenge")).toBeTruthy();
+  expect(url).not.toContain("test-secret");
+});

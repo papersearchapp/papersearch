@@ -38,7 +38,7 @@ export function DocumentActions({
   const [confirming, confirm] = useState(false);
   const action = useDocumentAction(spaceId, paper.id, onDelete);
   const busy = pending(paper) || action.isPending;
-  const label = m.documentActions({ name: paper.name });
+  const label = m["document.documentActions"]({ name: paper.name });
 
   function run(operation: "delete" | "metadata") {
     fail("");
@@ -64,7 +64,7 @@ export function DocumentActions({
         >
           {busy && (
             <DropdownMenuLabel className="max-w-56" id={busyHint}>
-              {m.documentBusy()}
+              {m["errors.documentBusy"]()}
             </DropdownMenuLabel>
           )}
           <DropdownMenuItem
@@ -72,7 +72,7 @@ export function DocumentActions({
             icon={RefreshCw}
             onClick={() => run("metadata")}
           >
-            {m.reclassify()}
+            {m["document.reclassify"]()}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -81,24 +81,24 @@ export function DocumentActions({
             onClick={() => confirm(true)}
             variant="destructive"
           >
-            {m.removeDocument()}
+            {m["document.removeDocument"]()}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <AlertDialog onOpenChange={confirm} open={confirming}>
         <AlertDialogContent finalFocus={trigger}>
-          <AlertDialogTitle>{m.confirmRemoval()}</AlertDialogTitle>
+          <AlertDialogTitle>{m["document.confirmRemoval"]()}</AlertDialogTitle>
           <AlertDialogDescription className="wrap-anywhere">
-            {m.removalWarning({ name: paper.name })}
+            {m["document.removalWarning"]({ name: paper.name })}
           </AlertDialogDescription>
           <AlertDialogFooter>
-            <AlertDialogCancel>{m.cancel()}</AlertDialogCancel>
+            <AlertDialogCancel>{m["common.cancel"]()}</AlertDialogCancel>
             <AlertDialogAction
               disabled={busy}
               onClick={() => run("delete")}
               variant="destructive"
             >
-              {m.removeDocument()}
+              {m["document.removeDocument"]()}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

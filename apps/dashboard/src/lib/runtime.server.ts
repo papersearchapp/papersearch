@@ -1,4 +1,5 @@
 import { IdentityLive } from "@papersearch/auth";
+import { SmtpTransportLive } from "@papersearch/mail";
 import { telemetry, withinRequest } from "@papersearch/telemetry";
 import {
   appendResponseHeader,
@@ -9,10 +10,12 @@ import type { Schema } from "effect";
 import { Effect, Layer, ManagedRuntime } from "effect";
 import type { Body } from "./api.server";
 import { DashboardApi, DashboardApiLive } from "./api.server";
+import { handleAuth } from "./auth/handler.server";
 import type { ApiResult } from "./result";
 
 export const runtime = ManagedRuntime.make(
   Layer.merge(IdentityLive, DashboardApiLive).pipe(
+    Layer.provideMerge(SmtpTransportLive),
     Layer.provideMerge(telemetry("dashboard"))
   )
 );
@@ -28,6 +31,7 @@ export function callApi<T>(
     Effect.gen(function* () {
       const api = yield* DashboardApi;
       const { value, cookies } = yield* api(
+        handleAuth,
         request.headers,
         path,
         schema,

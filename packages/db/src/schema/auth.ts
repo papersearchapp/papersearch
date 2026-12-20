@@ -19,6 +19,7 @@ export const user = pgTable("user", {
   name: text().notNull(),
   email: text().unique().notNull(),
   emailVerified: boolean().default(false).notNull(),
+  twoFactorEnabled: boolean().default(false).notNull(),
   image: text(),
   ...dates(),
 });
@@ -79,3 +80,18 @@ export const rateLimit = pgTable("rateLimit", {
   count: integer().notNull(),
   lastRequest: bigint({ mode: "number" }).notNull(),
 });
+
+// Better Auth stores pending enrollment and verification lockouts here.
+export const twoFactor = pgTable(
+  "twoFactor",
+  {
+    id: text().primaryKey(),
+    userId: uid().unique(),
+    secret: text().notNull(),
+    backupCodes: text().notNull(),
+    verified: boolean().default(false).notNull(),
+    failedVerificationCount: integer().default(0).notNull(),
+    lockedUntil: timestamp(),
+  },
+  (t) => [index().on(t.secret)]
+);

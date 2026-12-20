@@ -10,21 +10,32 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as WorkspaceRouteImport } from './routes/_workspace'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as WorkspaceIndexRouteImport } from './routes/_workspace/index'
 import { Route as WorkspaceChatRouteImport } from './routes/_workspace/chat'
 import { Route as WorkspaceDeadlinesRouteImport } from './routes/_workspace/deadlines'
 import { Route as WorkspaceProcessingRouteImport } from './routes/_workspace/processing'
 import { Route as WorkspaceUploadRouteImport } from './routes/_workspace/upload'
-import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthMfaRouteImport } from './routes/auth/mfa'
-import { Route as AuthRegisterRouteImport } from './routes/auth/register'
 import { Route as WorkspaceChatFolderRouteImport } from './routes/_workspace/chat_.$folder'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as AuthLoginIndexRouteImport } from './routes/auth/login/index'
+import { Route as AuthLoginEmailRouteImport } from './routes/auth/login/email'
+import { Route as AuthMfaSetupRouteImport } from './routes/auth/mfa/setup'
+import { Route as AuthMfaVerifyRouteImport } from './routes/auth/mfa/verify'
+import { Route as AuthRegisterIndexRouteImport } from './routes/auth/register/index'
+import { Route as AuthRegisterEmailRouteImport } from './routes/auth/register/email'
 import { Route as AuthVerifyIndexRouteImport } from './routes/auth/verify/index'
 import { Route as AuthVerifySuccessRouteImport } from './routes/auth/verify/success'
 import { Route as WorkspaceFolderFolderChar123TopicChar125RouteImport } from './routes/_workspace/folder.$folder.{-$topic}'
 
 const WorkspaceRoute = WorkspaceRouteImport.update({
   id: '/_workspace',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WorkspaceIndexRoute = WorkspaceIndexRouteImport.update({
@@ -52,35 +63,60 @@ const WorkspaceUploadRoute = WorkspaceUploadRouteImport.update({
   path: '/upload',
   getParentRoute: () => WorkspaceRoute,
 } as any)
-const AuthLoginRoute = AuthLoginRouteImport.update({
-  id: '/auth/login',
-  path: '/auth/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AuthMfaRoute = AuthMfaRouteImport.update({
-  id: '/auth/mfa',
-  path: '/auth/mfa',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthRegisterRoute = AuthRegisterRouteImport.update({
-  id: '/auth/register',
-  path: '/auth/register',
-  getParentRoute: () => rootRouteImport,
+  id: '/mfa',
+  path: '/mfa',
+  getParentRoute: () => AuthRoute,
 } as any)
 const WorkspaceChatFolderRoute = WorkspaceChatFolderRouteImport.update({
   id: '/chat_/$folder',
   path: '/chat/$folder',
   getParentRoute: () => WorkspaceRoute,
 } as any)
-const AuthVerifyIndexRoute = AuthVerifyIndexRouteImport.update({
-  id: '/auth/verify/',
-  path: '/auth/verify/',
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthLoginIndexRoute = AuthLoginIndexRouteImport.update({
+  id: '/login/',
+  path: '/login/',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthLoginEmailRoute = AuthLoginEmailRouteImport.update({
+  id: '/login/email',
+  path: '/login/email',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthMfaSetupRoute = AuthMfaSetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
+  getParentRoute: () => AuthMfaRoute,
+} as any)
+const AuthMfaVerifyRoute = AuthMfaVerifyRouteImport.update({
+  id: '/verify',
+  path: '/verify',
+  getParentRoute: () => AuthMfaRoute,
+} as any)
+const AuthRegisterIndexRoute = AuthRegisterIndexRouteImport.update({
+  id: '/register/',
+  path: '/register/',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthRegisterEmailRoute = AuthRegisterEmailRouteImport.update({
+  id: '/register/email',
+  path: '/register/email',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthVerifyIndexRoute = AuthVerifyIndexRouteImport.update({
+  id: '/verify/',
+  path: '/verify/',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthVerifySuccessRoute = AuthVerifySuccessRouteImport.update({
-  id: '/auth/verify/success',
-  path: '/auth/verify/success',
-  getParentRoute: () => rootRouteImport,
+  id: '/verify/success',
+  path: '/verify/success',
+  getParentRoute: () => AuthRoute,
 } as any)
 const WorkspaceFolderFolderChar123TopicChar125Route =
   WorkspaceFolderFolderChar123TopicChar125RouteImport.update({
@@ -91,45 +127,63 @@ const WorkspaceFolderFolderChar123TopicChar125Route =
 
 export interface FileRoutesByFullPath {
   '/': typeof WorkspaceIndexRoute
+  '/auth': typeof AuthRouteWithChildren
   '/chat': typeof WorkspaceChatRoute
   '/deadlines': typeof WorkspaceDeadlinesRoute
   '/processing': typeof WorkspaceProcessingRoute
   '/upload': typeof WorkspaceUploadRoute
-  '/auth/login': typeof AuthLoginRoute
-  '/auth/mfa': typeof AuthMfaRoute
-  '/auth/register': typeof AuthRegisterRoute
+  '/auth/mfa': typeof AuthMfaRouteWithChildren
   '/chat/$folder': typeof WorkspaceChatFolderRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/auth/login/email': typeof AuthLoginEmailRoute
+  '/auth/mfa/setup': typeof AuthMfaSetupRoute
+  '/auth/mfa/verify': typeof AuthMfaVerifyRoute
+  '/auth/register/email': typeof AuthRegisterEmailRoute
   '/auth/verify/success': typeof AuthVerifySuccessRoute
+  '/auth/login/': typeof AuthLoginIndexRoute
+  '/auth/register/': typeof AuthRegisterIndexRoute
   '/auth/verify/': typeof AuthVerifyIndexRoute
   '/folder/$folder/{-$topic}': typeof WorkspaceFolderFolderChar123TopicChar125Route
 }
 export interface FileRoutesByTo {
+  '/auth': typeof AuthRouteWithChildren
   '/chat': typeof WorkspaceChatRoute
   '/deadlines': typeof WorkspaceDeadlinesRoute
   '/processing': typeof WorkspaceProcessingRoute
   '/upload': typeof WorkspaceUploadRoute
-  '/auth/login': typeof AuthLoginRoute
-  '/auth/mfa': typeof AuthMfaRoute
-  '/auth/register': typeof AuthRegisterRoute
+  '/auth/mfa': typeof AuthMfaRouteWithChildren
   '/': typeof WorkspaceIndexRoute
   '/chat/$folder': typeof WorkspaceChatFolderRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/auth/login/email': typeof AuthLoginEmailRoute
+  '/auth/mfa/setup': typeof AuthMfaSetupRoute
+  '/auth/mfa/verify': typeof AuthMfaVerifyRoute
+  '/auth/register/email': typeof AuthRegisterEmailRoute
   '/auth/verify/success': typeof AuthVerifySuccessRoute
+  '/auth/login': typeof AuthLoginIndexRoute
+  '/auth/register': typeof AuthRegisterIndexRoute
   '/auth/verify': typeof AuthVerifyIndexRoute
   '/folder/$folder/{-$topic}': typeof WorkspaceFolderFolderChar123TopicChar125Route
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_workspace': typeof WorkspaceRouteWithChildren
+  '/auth': typeof AuthRouteWithChildren
   '/_workspace/chat': typeof WorkspaceChatRoute
   '/_workspace/deadlines': typeof WorkspaceDeadlinesRoute
   '/_workspace/processing': typeof WorkspaceProcessingRoute
   '/_workspace/upload': typeof WorkspaceUploadRoute
-  '/auth/login': typeof AuthLoginRoute
-  '/auth/mfa': typeof AuthMfaRoute
-  '/auth/register': typeof AuthRegisterRoute
+  '/auth/mfa': typeof AuthMfaRouteWithChildren
   '/_workspace/': typeof WorkspaceIndexRoute
   '/_workspace/chat_/$folder': typeof WorkspaceChatFolderRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/auth/login/email': typeof AuthLoginEmailRoute
+  '/auth/mfa/setup': typeof AuthMfaSetupRoute
+  '/auth/mfa/verify': typeof AuthMfaVerifyRoute
+  '/auth/register/email': typeof AuthRegisterEmailRoute
   '/auth/verify/success': typeof AuthVerifySuccessRoute
+  '/auth/login/': typeof AuthLoginIndexRoute
+  '/auth/register/': typeof AuthRegisterIndexRoute
   '/auth/verify/': typeof AuthVerifyIndexRoute
   '/_workspace/folder/$folder/{-$topic}': typeof WorkspaceFolderFolderChar123TopicChar125Route
 }
@@ -137,55 +191,70 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/auth'
     | '/chat'
     | '/deadlines'
     | '/processing'
     | '/upload'
-    | '/auth/login'
     | '/auth/mfa'
-    | '/auth/register'
     | '/chat/$folder'
+    | '/api/auth/$'
+    | '/auth/login/email'
+    | '/auth/mfa/setup'
+    | '/auth/mfa/verify'
+    | '/auth/register/email'
     | '/auth/verify/success'
+    | '/auth/login/'
+    | '/auth/register/'
     | '/auth/verify/'
     | '/folder/$folder/{-$topic}'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/auth'
     | '/chat'
     | '/deadlines'
     | '/processing'
     | '/upload'
-    | '/auth/login'
     | '/auth/mfa'
-    | '/auth/register'
     | '/'
     | '/chat/$folder'
+    | '/api/auth/$'
+    | '/auth/login/email'
+    | '/auth/mfa/setup'
+    | '/auth/mfa/verify'
+    | '/auth/register/email'
     | '/auth/verify/success'
+    | '/auth/login'
+    | '/auth/register'
     | '/auth/verify'
     | '/folder/$folder/{-$topic}'
   id:
     | '__root__'
     | '/_workspace'
+    | '/auth'
     | '/_workspace/chat'
     | '/_workspace/deadlines'
     | '/_workspace/processing'
     | '/_workspace/upload'
-    | '/auth/login'
     | '/auth/mfa'
-    | '/auth/register'
     | '/_workspace/'
     | '/_workspace/chat_/$folder'
+    | '/api/auth/$'
+    | '/auth/login/email'
+    | '/auth/mfa/setup'
+    | '/auth/mfa/verify'
+    | '/auth/register/email'
     | '/auth/verify/success'
+    | '/auth/login/'
+    | '/auth/register/'
     | '/auth/verify/'
     | '/_workspace/folder/$folder/{-$topic}'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   WorkspaceRoute: typeof WorkspaceRouteWithChildren
-  AuthLoginRoute: typeof AuthLoginRoute
-  AuthMfaRoute: typeof AuthMfaRoute
-  AuthRegisterRoute: typeof AuthRegisterRoute
-  AuthVerifySuccessRoute: typeof AuthVerifySuccessRoute
-  AuthVerifyIndexRoute: typeof AuthVerifyIndexRoute
+  AuthRoute: typeof AuthRouteWithChildren
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -195,6 +264,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof WorkspaceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_workspace/': {
@@ -232,26 +308,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkspaceUploadRouteImport
       parentRoute: typeof WorkspaceRoute
     }
-    '/auth/login': {
-      id: '/auth/login'
-      path: '/auth/login'
-      fullPath: '/auth/login'
-      preLoaderRoute: typeof AuthLoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/auth/mfa': {
       id: '/auth/mfa'
-      path: '/auth/mfa'
+      path: '/mfa'
       fullPath: '/auth/mfa'
       preLoaderRoute: typeof AuthMfaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/register': {
-      id: '/auth/register'
-      path: '/auth/register'
-      fullPath: '/auth/register'
-      preLoaderRoute: typeof AuthRegisterRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AuthRoute
     }
     '/_workspace/chat_/$folder': {
       id: '/_workspace/chat_/$folder'
@@ -260,19 +322,68 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkspaceChatFolderRouteImport
       parentRoute: typeof WorkspaceRoute
     }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/login/': {
+      id: '/auth/login/'
+      path: '/login'
+      fullPath: '/auth/login/'
+      preLoaderRoute: typeof AuthLoginIndexRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/auth/login/email': {
+      id: '/auth/login/email'
+      path: '/login/email'
+      fullPath: '/auth/login/email'
+      preLoaderRoute: typeof AuthLoginEmailRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/auth/mfa/setup': {
+      id: '/auth/mfa/setup'
+      path: '/setup'
+      fullPath: '/auth/mfa/setup'
+      preLoaderRoute: typeof AuthMfaSetupRouteImport
+      parentRoute: typeof AuthMfaRoute
+    }
+    '/auth/mfa/verify': {
+      id: '/auth/mfa/verify'
+      path: '/verify'
+      fullPath: '/auth/mfa/verify'
+      preLoaderRoute: typeof AuthMfaVerifyRouteImport
+      parentRoute: typeof AuthMfaRoute
+    }
+    '/auth/register/': {
+      id: '/auth/register/'
+      path: '/register'
+      fullPath: '/auth/register/'
+      preLoaderRoute: typeof AuthRegisterIndexRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/auth/register/email': {
+      id: '/auth/register/email'
+      path: '/register/email'
+      fullPath: '/auth/register/email'
+      preLoaderRoute: typeof AuthRegisterEmailRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/auth/verify/': {
       id: '/auth/verify/'
-      path: '/auth/verify'
+      path: '/verify'
       fullPath: '/auth/verify/'
       preLoaderRoute: typeof AuthVerifyIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AuthRoute
     }
     '/auth/verify/success': {
       id: '/auth/verify/success'
-      path: '/auth/verify/success'
+      path: '/verify/success'
       fullPath: '/auth/verify/success'
       preLoaderRoute: typeof AuthVerifySuccessRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AuthRoute
     }
     '/_workspace/folder/$folder/{-$topic}': {
       id: '/_workspace/folder/$folder/{-$topic}'
@@ -309,13 +420,45 @@ const WorkspaceRouteWithChildren = WorkspaceRoute._addFileChildren(
   WorkspaceRouteChildren,
 )
 
+interface AuthMfaRouteChildren {
+  AuthMfaSetupRoute: typeof AuthMfaSetupRoute
+  AuthMfaVerifyRoute: typeof AuthMfaVerifyRoute
+}
+
+const AuthMfaRouteChildren: AuthMfaRouteChildren = {
+  AuthMfaSetupRoute: AuthMfaSetupRoute,
+  AuthMfaVerifyRoute: AuthMfaVerifyRoute,
+}
+
+const AuthMfaRouteWithChildren =
+  AuthMfaRoute._addFileChildren(AuthMfaRouteChildren)
+
+interface AuthRouteChildren {
+  AuthMfaRoute: typeof AuthMfaRouteWithChildren
+  AuthLoginEmailRoute: typeof AuthLoginEmailRoute
+  AuthRegisterEmailRoute: typeof AuthRegisterEmailRoute
+  AuthVerifySuccessRoute: typeof AuthVerifySuccessRoute
+  AuthLoginIndexRoute: typeof AuthLoginIndexRoute
+  AuthRegisterIndexRoute: typeof AuthRegisterIndexRoute
+  AuthVerifyIndexRoute: typeof AuthVerifyIndexRoute
+}
+
+const AuthRouteChildren: AuthRouteChildren = {
+  AuthMfaRoute: AuthMfaRouteWithChildren,
+  AuthLoginEmailRoute: AuthLoginEmailRoute,
+  AuthRegisterEmailRoute: AuthRegisterEmailRoute,
+  AuthVerifySuccessRoute: AuthVerifySuccessRoute,
+  AuthLoginIndexRoute: AuthLoginIndexRoute,
+  AuthRegisterIndexRoute: AuthRegisterIndexRoute,
+  AuthVerifyIndexRoute: AuthVerifyIndexRoute,
+}
+
+const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   WorkspaceRoute: WorkspaceRouteWithChildren,
-  AuthLoginRoute: AuthLoginRoute,
-  AuthMfaRoute: AuthMfaRoute,
-  AuthRegisterRoute: AuthRegisterRoute,
-  AuthVerifySuccessRoute: AuthVerifySuccessRoute,
-  AuthVerifyIndexRoute: AuthVerifyIndexRoute,
+  AuthRoute: AuthRouteWithChildren,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

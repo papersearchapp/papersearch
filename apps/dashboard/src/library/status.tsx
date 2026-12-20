@@ -16,7 +16,7 @@ export function DocumentStatus({
 }) {
   const progress = documentProgress(paper);
   if (progress) {
-    const label = m[progress.stage]();
+    const label = m[`processing.${progress.stage}`]();
     return (
       <small className="text-sub block">
         {label}
@@ -33,7 +33,8 @@ export function DocumentStatus({
   if (inspector) {
     return (
       <small>
-        {m[paper.status]()} · {paper.mime.split("/")[1].toUpperCase()}
+        {m[`processing.${paper.status}`]()} ·{" "}
+        {paper.mime.split("/")[1].toUpperCase()}
       </small>
     );
   }
@@ -44,7 +45,7 @@ export function DocumentStatus({
         ? new Date(paper.created).toLocaleDateString(getLocale(), {
             dateStyle: "medium",
           })
-        : m[paper.status]()}
+        : m[`processing.${paper.status}`]()}
     </small>
   );
 }

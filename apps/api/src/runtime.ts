@@ -1,6 +1,7 @@
 import { IdentityLive } from "@papersearch/auth";
 import { BrokerLive } from "@papersearch/bullmq";
 import { DatabaseLive } from "@papersearch/db";
+import { SmtpTransportLive } from "@papersearch/mail";
 import { StorageLive } from "@papersearch/storage";
 import { telemetry, withinRequest } from "@papersearch/telemetry";
 import { Effect, Layer, ManagedRuntime } from "effect";
@@ -11,7 +12,10 @@ const services = Layer.mergeAll(
   DatabaseLive,
   StorageLive,
   BrokerLive
-).pipe(Layer.provideMerge(telemetry("api")));
+).pipe(
+  Layer.provideMerge(SmtpTransportLive),
+  Layer.provideMerge(telemetry("api"))
+);
 
 export const runtime = ManagedRuntime.make(services);
 

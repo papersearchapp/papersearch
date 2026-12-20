@@ -1,0 +1,26 @@
+{
+  "name": "@papersearch/emails",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "build:preview": "email build --dir src/emails",
+    "dev": "email dev --dir src/emails",
+    "export": "email export --dir src/emails",
+    "lint": "biome check .",
+    "preview": "email dev --dir src/emails",
+    "start": "email start",
+    "test": "bun test --pass-with-no-tests",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "latest",
+    "react-dom": "latest",
+    "react-email": "latest"
+  },
+  "devDependencies": {
+    "@react-email/ui": "^6.11.21",
+    "@types/react": "latest",
+    "@types/react-dom": "latest"
+  }
+}

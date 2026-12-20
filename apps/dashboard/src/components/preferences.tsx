@@ -1,13 +1,12 @@
 import { Button } from "@papersearch/ui";
 import { Moon, Sun } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import { setLocale } from "@/lib/locale";
 import { m } from "../paraglide/messages";
-import { getLocale, isLocale, locales, setLocale } from "../paraglide/runtime";
+import { getLocale, isLocale, locales } from "../paraglide/runtime";
 
 export function Preferences({ login = false }: { login?: boolean }) {
-  const [dark, setDark] = useState(
-    () => document.documentElement.dataset.theme === "dark"
-  );
+  const dark = useTheme() === "dark";
 
   useEffect(() => {
     document.documentElement.lang = getLocale();
@@ -22,7 +21,7 @@ export function Preferences({ login = false }: { login?: boolean }) {
       }
     >
       <select
-        aria-label={m.language()}
+        aria-label={m["preferences.language"]()}
         className="cursor-pointer rounded bg-transparent px-1 py-1 text-xs focus-visible:outline-orange-500"
         onChange={(event) => {
           const locale = event.currentTarget.value;
@@ -39,21 +38,37 @@ export function Preferences({ login = false }: { login?: boolean }) {
         ))}
       </select>
       <Button
-        aria-label={m.theme()}
+        aria-label={m["preferences.theme"]()}
         onClick={() => {
           const theme = dark ? "light" : "dark";
-          document.documentElement.dataset.theme = theme;
-          setDark(!dark);
-          try {
-            localStorage.setItem("theme", theme);
-          } catch {
-            // Keep the selection for this page when storage is disabled.
-          }
+          applyTheme(theme);
         }}
         size="icon"
       >
         {dark ? <Sun /> : <Moon />}
       </Button>
     </div>
+  );
+}
+
+function subscribeTheme(notify: () => void) {
+  const observer = new MutationObserver(notify);
+  observer.observe(document.documentElement, {
+    attributeFilter: ["data-theme"],
+  });
+  return () => observer.disconnect();
+}
+
+export function useTheme() {
+  return useSyncExternalStore(
+    subscribeTheme,
+    () => document.documentElement.dataset.theme,
+    () => undefined
+  );
+}
+
+export function applyTheme(theme: "dark" | "light") {
+  window.dispatchEvent(
+    new CustomEvent("papersearch:set-theme", { detail: theme })
   );
 }

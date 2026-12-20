@@ -1,7 +1,7 @@
 import { afterAll, afterEach, expect, mock, spyOn, test } from "bun:test";
 import { detail, listing } from "@papersearch/contracts";
 import type { Schema } from "effect";
-import { Effect, ManagedRuntime } from "effect";
+import { ConfigProvider, Effect, ManagedRuntime } from "effect";
 import type { Body } from "../src/lib/api.server";
 import { DashboardApi, DashboardApiLive } from "../src/lib/api.server";
 import { retryInput } from "../src/lib/documents/inputs";
@@ -29,8 +29,19 @@ function call<T>(path: string, schema: Schema.Decoder<T>, body?: Body) {
   return runtime.runPromise(
     Effect.gen(function* () {
       const api = yield* DashboardApi;
-      return yield* api(headers, path, schema, body);
-    })
+      return yield* api(
+        (request) => Effect.tryPromise(() => fetch(request)),
+        headers,
+        path,
+        schema,
+        body
+      );
+    }).pipe(
+      Effect.provideService(
+        ConfigProvider.ConfigProvider,
+        ConfigProvider.fromEnvRecord({ PUBLIC_URL: "https://example.test" })
+      )
+    )
   );
 }
 
@@ -70,11 +81,13 @@ test("only browser session headers are forwarded and auth responses drop tokens"
     value: { user: { id: "test" } },
     cookies: ["session=test; HttpOnly", "other=1; HttpOnly"],
   });
-  const [url, init] = request.mock.calls[0];
-  expect(String(url)).toEndWith("/api/auth/sign-in/email");
-  expect(init?.method).toBe("POST");
-  expect(init?.redirect).toBe("error");
-  const sent = new Headers(init?.headers);
+  const [input] = request.mock.calls[0];
+  if (!(input instanceof Request)) {
+    throw new Error("Expected an in-process auth request");
+  }
+  expect(input.url).toBe("https://example.test/api/auth/sign-in/email");
+  expect(input.method).toBe("POST");
+  const sent = input.headers;
   expect(sent.get("cookie")).toBe("session=test");
   expect(sent.get("origin")).toBe("https://example.test");
   expect(sent.get("x-real-ip")).toBe("192.0.2.1");
@@ -113,7 +126,7 @@ test("malformed success responses never reach the client", async () => {
   });
   request.mockResolvedValue(Response.json({ success: true }));
   expect((await call("auth/sign-out", signedOut, {})).value.success).toBe(true);
-  expect(message(new Error("private"))).toBe(m.failure());
+  expect(message(new Error("private"))).toBe(m["errors.failure"]());
 });
 
 test("auth errors, expired sessions, busy documents and non-JSON errors stay distinct", async () => {
@@ -136,7 +149,7 @@ test("auth errors, expired sessions, busy documents and non-JSON errors stay dis
     call("documents/test/delete", identified, {})
   ).rejects.toMatchObject({ reason: "documentBusy" });
   expect(() => unwrap({ ok: false, reason: "documentBusy" })).toThrow(
-    m.documentBusy()
+    m["errors.documentBusy"]()
   );
   request.mockResolvedValue(new Response("unavailable", { status: 503 }));
   await expect(

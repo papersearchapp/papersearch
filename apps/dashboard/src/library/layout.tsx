@@ -103,7 +103,7 @@ export function Library({
       ? topic === undefined
         ? branch?.title()
         : branch?.topics[Number(topic)]?.title()
-      : m[section]();
+      : m[`navigation.${section}`]();
   const demo = section === "folders" || section === "demoUpload";
   const [uploads, setUploads] = useState<{ id: string; file: File }[]>([]);
   const [bookmarks, save] = useState<string[]>([]);
@@ -205,7 +205,7 @@ export function Library({
               to={targets[s]}
             >
               {icon}
-              {s === "documents" ? m.all() : m[s]()}
+              {s === "documents" ? m["library.all"]() : m[`navigation.${s}`]()}
             </Link>
           }
         />
@@ -251,9 +251,11 @@ export function Library({
         >
           <span>
             <IconCloudUpload />
-            {dragging ? m.dropHere() : m.uploadFiles()}
+            {dragging ? m["upload.dropHere"]() : m["upload.uploadFiles"]()}
           </span>
-          <small>{dragging ? m.releaseHint() : m.browseHint()}</small>
+          <small>
+            {dragging ? m["upload.releaseHint"]() : m["upload.browseHint"]()}
+          </small>
         </button>
       )}
       <div className="grid min-w-0 flex-1 grid-cols-1 max-md:grid-rows-[minmax(0,1fr)_auto] md:has-[aside]:grid-cols-[minmax(0,1fr)_clamp(245px,22vw,380px)]">
@@ -271,23 +273,23 @@ export function Library({
         >
           <header>
             <SidebarTrigger
-              aria-label={m.toggleSidebar()}
+              aria-label={m["navigation.toggleSidebar"]()}
               className="md:aria-expanded:hidden"
             />
-            <h1>{title ?? m.nothing()}</h1>
+            <h1>{title ?? m["library.nothing"]()}</h1>
             {section !== "chat" && section !== "demoUpload" && (
               <>
                 <ViewOptions list={list} old={old} sort={sort} view={view} />
                 <div className="search-box">
                   <Search />
                   <input
-                    aria-label={m.search()}
+                    aria-label={m["library.search"]()}
                     className="w-full outline-none"
                     maxLength={200}
                     onChange={(e) => {
                       search(e.target.value);
                     }}
-                    placeholder={m.searchHint()}
+                    placeholder={m["library.searchHint"]()}
                     value={query}
                   />
                 </div>
@@ -309,7 +311,9 @@ export function Library({
                 <span>
                   {transfer.count > 1 &&
                     `${transfer.index}/${transfer.count} · `}
-                  {transfer.fraction === 1 ? m.saving() : m.uploading()}{" "}
+                  {transfer.fraction === 1
+                    ? m["processing.saving"]()
+                    : m["processing.uploading"]()}{" "}
                   {transfer.fraction !== undefined &&
                     transfer.fraction < 1 &&
                     `${Math.floor(transfer.fraction * 100)}%`}
@@ -334,7 +338,7 @@ export function Library({
               }}
               type="button"
             >
-              {error || m.failure()} ×
+              {error || m["errors.failure"]()} ×
             </button>
           )}
           <LibraryContext.Provider
@@ -364,11 +368,11 @@ export function Library({
             <header className="bg-surface sticky top-0 z-10 pr-3">
               <DetailsTitle key={current.name} name={current.name} />
               <Button
-                aria-label={m.closeDetails()}
+                aria-label={m["document.closeDetails"]()}
                 className="shrink-0"
                 onClick={() => select("")}
                 size="icon"
-                title={m.closeDetails()}
+                title={m["document.closeDetails"]()}
               >
                 <IconX />
               </Button>
@@ -411,7 +415,11 @@ function LibraryNavigation({ children }: { children: ReactNode }) {
     };
   }, []);
   return (
-    <nav aria-label={m.library()} className="library-nav" ref={navRef}>
+    <nav
+      aria-label={m["navigation.library"]()}
+      className="library-nav"
+      ref={navRef}
+    >
       <div className="nav-content">{children}</div>
     </nav>
   );

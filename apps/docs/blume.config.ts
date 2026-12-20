@@ -21,7 +21,7 @@ export default defineConfig({
             (command === "dev"
               ? "https://papersearch.localhost"
               : "https://papersearch.app");
-          injectScript("head-inline", siteThemeScript(home));
+          injectScript("head-inline", siteThemeScript({ site: "docs", home }));
         },
       },
     },

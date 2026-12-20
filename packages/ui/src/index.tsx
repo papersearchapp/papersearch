@@ -4,6 +4,7 @@ export * from "./dialog";
 export * from "./document-grid";
 export * from "./dropdown-menu";
 export * from "./input";
+export * from "./input-otp";
 export * from "./select";
 export * from "./separator";
 export * from "./sheet";

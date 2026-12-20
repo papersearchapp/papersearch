@@ -13,6 +13,7 @@ x-env: &env
   AUTH_SECRET: ${AUTH_SECRET:?}
   SMTP_URL: ${SMTP_URL:-}
   MAIL_FROM: ${MAIL_FROM:-}
+  EMAIL_VERIFICATION: ${EMAIL_VERIFICATION:-false}
   MAX_BYTES: ${MAX_BYTES:-25000000}
   ATTEMPTS: ${ATTEMPTS:-3}
 x-ready: &ready
@@ -64,12 +65,19 @@ services:
       postgres: { condition: service_healthy }
   api:
     <<: *http
+    environment:
+      <<: *env
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     build: { context: ., dockerfile: docker/api.Dockerfile }
     ports: [ "127.0.0.1:${API_PORT:-43171}:3001" ]
   dashboard:
     <<: *http
     environment:
       <<: *env
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      SOCIAL_LOGIN: ${SOCIAL_LOGIN:-false}
       INTERNAL_API_URL: http://api:3001
     build: { context: ., dockerfile: docker/dashboard.Dockerfile }
     ports: [ "127.0.0.1:${DASHBOARD_PORT:-43170}:3000" ]

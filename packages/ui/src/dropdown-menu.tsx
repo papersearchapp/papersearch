@@ -2,6 +2,7 @@
 
 import { Menu } from "@base-ui/react/menu";
 import type { LucideIcon } from "lucide-react";
+import { Check, ChevronLeft } from "lucide-react";
 import { cn } from "./cn";
 import type { PrimitiveProps } from "./primitive-props";
 
@@ -10,9 +11,11 @@ export const DropdownMenuTrigger = Menu.Trigger;
 
 export function DropdownMenuContent({
   align = "end",
+  side,
   className,
   ...props
 }: PrimitiveProps<typeof Menu.Popup> & {
+  side?: Menu.Positioner.Props["side"];
   align?: Menu.Positioner.Props["align"];
 }) {
   return (
@@ -21,6 +24,7 @@ export function DropdownMenuContent({
         align={align}
         className="z-50"
         collisionPadding={8}
+        side={side}
         sideOffset={5}
       >
         <Menu.Popup
@@ -104,4 +108,46 @@ export function DropdownMenuLabel({
 
 export function DropdownMenuSeparator() {
   return <Menu.Separator className="bg-line -mx-1 h-px shrink-0" />;
+}
+
+// Base UI can insert hidden elements after the last visible menu item.
+const choiceStyles = cn(
+  itemStyles,
+  "data-highlighted:bg-hover focus-visible:outline-ink [&:nth-last-child(1_of_[role^=menuitem])]:rounded-b-[calc(var(--radius-3xl)-0.25rem-var(--dropdown-border,2px))]"
+);
+
+export const DropdownMenuSub = Menu.SubmenuRoot;
+export const DropdownMenuRadioGroup = Menu.RadioGroup;
+
+export function DropdownMenuSubTrigger({
+  children,
+  className,
+  icon: Icon,
+  ...props
+}: PrimitiveProps<typeof Menu.SubmenuTrigger> & { icon: LucideIcon }) {
+  return (
+    <Menu.SubmenuTrigger
+      className={cn(choiceStyles, "data-popup-open:bg-hover", className)}
+      {...props}
+    >
+      <ChevronLeft aria-hidden="true" className="text-sub size-4" />
+      <span>{children}</span>
+      <Icon aria-hidden="true" className="size-4" />
+    </Menu.SubmenuTrigger>
+  );
+}
+
+export function DropdownMenuRadioItem({
+  children,
+  className,
+  ...props
+}: PrimitiveProps<typeof Menu.RadioItem>) {
+  return (
+    <Menu.RadioItem className={cn(choiceStyles, className)} {...props}>
+      <Menu.RadioItemIndicator>
+        <Check aria-hidden="true" className="text-ink size-4" />
+      </Menu.RadioItemIndicator>
+      <span className="col-start-2">{children}</span>
+    </Menu.RadioItem>
+  );
 }

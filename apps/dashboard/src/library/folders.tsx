@@ -12,7 +12,7 @@ export function Folders({ close }: { close: () => void }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   return (
     <div className="folders">
-      <h3>{m.folders()}</h3>
+      <h3>{m["navigation.folders"]()}</h3>
       {folders.map(({ title, icon: Icon, color, topics, chat }, i) => {
         const id = String(i);
         const open = !!expanded[id];

@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_workspace/")({
     }
     return (
       <Collection
-        empty={state.query ? m.nothing() : m.empty()}
+        empty={state.query ? m["library.nothing"]() : m["library.empty"]()}
         rows={state.rows}
         state={state}
       />

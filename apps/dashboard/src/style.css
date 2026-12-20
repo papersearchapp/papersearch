@@ -596,3 +596,36 @@ body:has(.library) {
     rgb(0 0 0 / calc(1 - var(--fade, 0)))
   );
 }
+
+@font-face {
+  font-family: Allo;
+  src: url("/fonts/AlloVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@layer components {
+  .auth-page {
+    @apply bg-surface grid min-h-dvh place-items-center px-6 py-16 font-[Allo,sans-serif] antialiased [font-synthesis:none];
+  }
+
+  .auth-brand {
+    @apply absolute top-2 left-3 z-10 flex items-baseline gap-[.16em] rounded-md py-2 font-[Allo,sans-serif] antialiased [font-synthesis:none] sm:top-4 sm:left-5 text-[24px] leading-none tracking-[-.04em];
+  }
+
+  .auth-title {
+    @apply mb-8 text-[clamp(28px,6vw,36px)] leading-tight font-[550] tracking-[-.04em];
+  }
+
+  .auth-primary {
+    @apply bg-ink text-surface mt-8 flex h-14 items-center justify-center rounded-full text-[16px] font-medium transition-opacity hover:opacity-90;
+  }
+
+  .auth-method {
+    @apply relative flex h-14 w-full items-center justify-center rounded-full bg-ink/6 px-10 text-[16px] font-medium tracking-tight transition-colors enabled:hover:bg-ink/10;
+  }
+
+  .auth-method > :is(img, svg) {
+    @apply absolute left-6 size-5;
+  }
+}

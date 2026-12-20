@@ -15,6 +15,7 @@
     "@papersearch/bullmq": "workspace:*",
     "@papersearch/contracts": "workspace:*",
     "@papersearch/db": "workspace:*",
+    "@papersearch/mail": "workspace:*",
     "@papersearch/queue": "workspace:*",
     "@papersearch/storage": "workspace:*",
     "@papersearch/telemetry": "workspace:*",

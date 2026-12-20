@@ -10,9 +10,9 @@
   },
   "dependencies": {
     "@papersearch/db": "workspace:*",
-    "@types/nodemailer": "latest",
+    "@papersearch/emails": "workspace:*",
+    "@papersearch/mail": "workspace:*",
     "better-auth": "latest",
-    "effect": "4.2.1",
-    "nodemailer": "latest"
+    "effect": "4.2.1"
   }
 }

@@ -13,14 +13,18 @@ export const Route = createFileRoute("/_workspace/processing")({
     }
     const processing = state.rows.filter((row) => row.status !== "ready");
     return (
-      <Collection empty={m.nothing()} rows={processing} state={state}>
+      <Collection
+        empty={m["library.nothing"]()}
+        rows={processing}
+        state={state}
+      >
         <div>
           <p className="flex flex-wrap gap-3 tabular-nums">
             {(
               ["uploading", "queued", "running", "partial", "failed"] as const
             ).map((status) => (
               <span key={status}>
-                {m[status]()} ·{" "}
+                {m[`processing.${status}`]()} ·{" "}
                 {processing.filter((row) => row.status === status).length}
               </span>
             ))}

@@ -22,8 +22,8 @@ export const defaultEndpoint = Effect.runSync(
   Config.String("EXPO_PUBLIC_API_URL").pipe(
     Config.withDefault(
       Platform.OS === "android"
-        ? "http://10.0.2.2:43172"
-        : "http://127.0.0.1:43172"
+        ? "http://10.0.2.2:43170"
+        : "http://127.0.0.1:43170"
     ),
     Effect.provideService(ConfigProvider.ConfigProvider, publicEnvironment)
   )

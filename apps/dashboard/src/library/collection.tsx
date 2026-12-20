@@ -32,26 +32,29 @@ export function ViewOptions({
 }) {
   return (
     <details className="view-options">
-      <summary aria-label={m.viewOptions()} title={m.viewOptions()}>
+      <summary
+        aria-label={m["library.viewOptions"]()}
+        title={m["library.viewOptions"]()}
+      >
         <SlidersHorizontal />
       </summary>
       <footer className="bg-surface border-line shadow-control absolute top-full right-0 z-10 rounded-xl border p-2 text-[13px] [&>div]:flex">
         <Select
-          items={{ recent: m.recent(), old: m.old() }}
+          items={{ recent: m["library.recent"](), old: m["library.old"]() }}
           onValueChange={(value) => sort(value === "old")}
           value={old ? "old" : "recent"}
         >
-          <SelectTrigger aria-label={m.sortBy()} size="sm">
+          <SelectTrigger aria-label={m["library.sortBy"]()} size="sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="recent">{m.recent()}</SelectItem>
-            <SelectItem value="old">{m.old()}</SelectItem>
+            <SelectItem value="recent">{m["library.recent"]()}</SelectItem>
+            <SelectItem value="old">{m["library.old"]()}</SelectItem>
           </SelectContent>
         </Select>
         <div>
           <Button
-            aria-label={m.gallery()}
+            aria-label={m["library.gallery"]()}
             aria-pressed={!list}
             onClick={() => view(false)}
             size="icon"
@@ -59,7 +62,7 @@ export function ViewOptions({
             <LayoutGrid />
           </Button>
           <Button
-            aria-label={m.list()}
+            aria-label={m["library.list"]()}
             aria-pressed={list}
             onClick={() => view(true)}
             size="icon"
@@ -145,7 +148,7 @@ export function Collection({
         >
           <UploadCloud />
           <b>{empty}</b>
-          <span>{m.drop()}</span>
+          <span>{m["upload.drop"]()}</span>
         </button>
       )}
     </section>

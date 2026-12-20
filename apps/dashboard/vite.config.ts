@@ -9,8 +9,11 @@ const apiPort = Effect.runSync(
   Config.Port("DEV_API_PORT").pipe(Config.withDefault(43_172))
 );
 
+const apiProxy = { target: `http://127.0.0.1:${apiPort}`, changeOrigin: true };
+
 export default defineConfig({
   envDir: "../..",
+  resolve: { tsconfigPaths: true },
   plugins: [
     tailwindcss(),
     tanstackStart(),
@@ -19,10 +22,10 @@ export default defineConfig({
       preset: "bun",
       // Nitro handles extensionless requests before Vite's server.proxy.
       devProxy: {
-        "/api/**": {
-          target: `http://127.0.0.1:${apiPort}`,
-          changeOrigin: true,
-        },
+        "/api/home": apiProxy,
+        "/api/invites": apiProxy,
+        "/api/spaces": apiProxy,
+        "/api/spaces/**": apiProxy,
       },
       routeRules: {
         "/**": {

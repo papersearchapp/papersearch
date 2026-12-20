@@ -6,7 +6,6 @@ import { useState } from "react";
 import {
   requestPasswordReset,
   resetPassword,
-  signIn,
   signUp,
 } from "../lib/auth/functions";
 import { message, RequestFailed, unwrap } from "../lib/result";
@@ -24,17 +23,20 @@ export function Brand() {
 export function Login({ recovery }: { recovery: boolean }) {
   const params = new URLSearchParams(location.search);
   const token = params.get("token");
-  const initialMode = params.get("mode") === "signup" ? "signup" : "signin";
-  const [mode, set] = useState<"signin" | "signup" | "reset" | "forgot">(
-    recovery && token ? "reset" : initialMode
-  );
+  const mode =
+    recovery && token
+      ? "reset"
+      : recovery && params.get("mode") === "forgot"
+        ? "forgot"
+        : "signup";
 
   const [status, notify] = useState("");
-  const success = status === m.checkmail() || status === m.resetdone();
+  const success =
+    status === m["auth.checkmail"]() || status === m["auth.resetdone"]();
 
   function switchMode() {
     notify("");
-    set(mode === "signin" ? "signup" : "signin");
+    location.assign("/auth/login");
   }
 
   const submit = useMutation({
@@ -43,9 +45,6 @@ export function Login({ recovery }: { recovery: boolean }) {
       const password = String(form.get("password"));
 
       switch (mode) {
-        case "signin":
-          await signIn({ data: { email, password } }).then(unwrap);
-          return;
         case "signup":
           await signUp({ data: { email, password } }).then(unwrap);
           return;
@@ -58,24 +57,23 @@ export function Login({ recovery }: { recovery: boolean }) {
           await requestPasswordReset({ data: { email } }).then(unwrap);
           return;
         default:
-          throw new Error(m.failure());
+          throw new Error(m["errors.failure"]());
       }
     },
     onMutate: () => notify(""),
     onSuccess: () => {
       if (mode === "reset") {
-        history.replaceState(null, "", "/");
-        set("signin");
-        notify(m.resetdone());
+        location.replace("/auth/login/email");
+        notify(m["auth.resetdone"]());
       } else if (mode === "forgot") {
-        notify(m.checkmail());
+        notify(m["auth.checkmail"]());
       } else {
         location.reload();
       }
     },
     onError: (error) => {
       if (error instanceof RequestFailed && error.reason === "accountExists") {
-        set("signin");
+        location.assign("/auth/login/email");
       }
       notify(message(error));
     },
@@ -110,13 +108,7 @@ export function Login({ recovery }: { recovery: boolean }) {
             width="58"
           />
         </div>
-        <h1>
-          {mode === "signin"
-            ? m.welcome()
-            : mode === "signup"
-              ? m.signup()
-              : m.reset()}
-        </h1>
+        <h1>{mode === "signup" ? m["auth.signup"]() : m["auth.reset"]()}</h1>
         <form
           onInput={() => notify("")}
           onSubmit={(event) => {
@@ -126,7 +118,7 @@ export function Login({ recovery }: { recovery: boolean }) {
         >
           {mode !== "reset" && (
             <label>
-              {m.email()}
+              {m["auth.email"]()}
               <Input
                 autoComplete="email"
                 className="mt-[7px]"
@@ -139,16 +131,14 @@ export function Login({ recovery }: { recovery: boolean }) {
           )}
           {mode !== "forgot" && (
             <label>
-              {m.password()}
+              {m["auth.password"]()}
               <Input
-                autoComplete={
-                  mode === "signin" ? "current-password" : "new-password"
-                }
+                autoComplete="new-password"
                 className="mt-[7px]"
                 maxLength={128}
                 minLength={12}
                 name="password"
-                placeholder={mode === "signin" ? "••••••••••" : m.min()}
+                placeholder={m["auth.min"]()}
                 required
                 type="password"
               />
@@ -172,25 +162,14 @@ export function Login({ recovery }: { recovery: boolean }) {
             </p>
           )}
           <Button disabled={submit.isPending} type="submit" variant="default">
-            {mode === "forgot" ? m.reset() : m[mode]()}
+            {mode === "forgot" ? m["auth.reset"]() : m[`auth.${mode}`]()}
             <ArrowRight />
           </Button>
         </form>
         <footer>
           <Button disabled={submit.isPending} onClick={switchMode}>
-            {mode === "signin" ? m.signup() : m.signin()}
+            {m["auth.signin"]()}
           </Button>
-          {recovery && mode === "signin" && (
-            <Button
-              disabled={submit.isPending}
-              onClick={() => {
-                notify("");
-                set("forgot");
-              }}
-            >
-              {m.forgot()}
-            </Button>
-          )}
         </footer>
       </section>
     </main>

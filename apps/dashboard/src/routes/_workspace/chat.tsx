@@ -18,12 +18,12 @@ export function Chat({ question }: { question?: string }) {
         </div>
       )}
       <MessageCircle />
-      <p>{m.disabled()}</p>
+      <p>{m["chat.disabled"]()}</p>
       <Textarea
-        aria-label={m.ask()}
+        aria-label={m["chat.ask"]()}
         className="border-line bg-bg mt-[60px] h-[116px] w-full resize-none rounded-[18px] border p-[18px]"
         disabled
-        placeholder={m.ask()}
+        placeholder={m["chat.ask"]()}
       />
     </section>
   );

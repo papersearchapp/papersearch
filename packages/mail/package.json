@@ -1,0 +1,18 @@
+{
+  "name": "@papersearch/mail",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "lint": "biome check .",
+    "test": "bun test --pass-with-no-tests",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "effect": "4.2.1",
+    "nodemailer": "latest"
+  },
+  "devDependencies": {
+    "@types/nodemailer": "latest"
+  }
+}

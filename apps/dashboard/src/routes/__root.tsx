@@ -1,25 +1,18 @@
+import { siteThemeScript } from "@papersearch/ui/site-theme";
 import type { QueryClient } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import {
   createRootRouteWithContext,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { home } from "../lib/home";
+import { getLocale } from "../paraglide/runtime";
 import "../style.css";
 
 // Run before the first paint, even while the workspace bundle is loading.
-const initializeTheme = `(() => {
-  let theme;
-  try {
-    theme = localStorage.getItem("theme");
-  } catch {
-    // Storage is unavailable. Follow the system preference.
-  }
-  if (theme !== "dark" && theme !== "light") {
-    theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  }
-  document.documentElement.dataset.theme = theme;
-})();`;
+const initializeTheme = siteThemeScript({ site: "dashboard", home });
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {
@@ -36,14 +29,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 );
 
 function Root({ children }: { children: ReactNode }) {
+  const { queryClient } = Route.useRouteContext();
+
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={getLocale()} suppressHydrationWarning>
       <head>
         <script>{initializeTheme}</script>
         <HeadContent />
       </head>
       <body>
-        {children}
+        <QueryClientProvider client={queryClient}>
+          {children}
+        </QueryClientProvider>
         <Scripts />
       </body>
     </html>

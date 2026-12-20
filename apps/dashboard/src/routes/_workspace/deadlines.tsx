@@ -16,12 +16,12 @@ export const Route = createFileRoute("/_workspace/deadlines")({
         caption={(paper) => (
           <small className="text-brand">{paper.dates.join(", ")}</small>
         )}
-        empty={m.nodates()}
+        empty={m["deadlines.nodates"]()}
         rows={state.rows.filter((row) => row.dates.length)}
         state={state}
       >
         <div>
-          <p>{m.verify()}</p>
+          <p>{m["deadlines.verify"]()}</p>
         </div>
       </Collection>
     );

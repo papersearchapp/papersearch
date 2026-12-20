@@ -12,7 +12,7 @@ const { locale } = Astro.props;
 const t = (id: keyof typeof m) => m[id]({}, { locale });
 ---
 <div class="phone w-full max-w-64 rounded-[2.6rem] border-2 border-[#676561] bg-[#191918] p-[.6rem] text-white shadow-[0_.8rem_1.6rem_#19160c20]">
-  <div class="finder relative grid aspect-[.77] place-items-center overflow-hidden rounded-t-[2rem] rounded-b-[.8rem] bg-[#738488] py-[2.2rem]">
+  <div class="finder relative grid aspect-[.77] place-items-center overflow-hidden rounded-t-4xl rounded-b-[.8rem] bg-[#738488] py-[2.2rem]">
     <div class="paper col-start-1 row-start-1 w-[68%] -rotate-5 bg-[#fffdf6] px-[6%] py-[8%] text-[.9rem] text-[#302f2b] wrap-anywhere shadow-[0_6px_12px_#0002]">
       <strong class="text-xl">{t("shop")}</strong>
       <div class="my-4 border-y border-dashed py-4">{t("feature_repair")}</div>
