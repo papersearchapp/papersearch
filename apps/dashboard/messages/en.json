@@ -68,6 +68,7 @@
     "setup": "Set up two-factor authentication",
     "scan": "Open your authenticator app, choose Add account and scan this QR code. On the same device, enter the setup key below instead.",
     "guide": "Read the setup guide",
+    "reauthenticate": "Sign in again to continue setting up two-factor authentication.",
     "loading": "Preparing your QR code…",
     "verifyHint": "Enter the current six-digit code for Papersearch from your authenticator app. If it expires, use the next one.",
     "next": "Continue",

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { m } from "@/paraglide/messages";
 import { MfaActions } from "./actions";
 import { BackupCodes } from "./backup-codes";
@@ -11,14 +11,15 @@ function focusTitle(title: HTMLHeadingElement | null) {
 
 export function MfaEnrollment({
   required,
+  step,
   uri,
   codes,
 }: {
   required: boolean;
+  step: 1 | 2 | 3;
   uri: string;
   codes: readonly string[];
 }) {
-  const [step, setStep] = useState<1 | 2 | 3>(1);
   const titles = [
     m["mfa.scanTitle"](),
     m["mfa.saveTitle"](),
@@ -38,21 +39,19 @@ export function MfaEnrollment({
       {step === 1 && <ScanCode uri={uri} />}
       {step === 2 && <BackupCodes codes={codes} />}
       {step === 3 ? (
-        <MfaForm onBack={() => setStep(2)} />
+        <MfaForm back={2} />
       ) : (
         <div className="mt-6">
           <MfaActions
-            onBack={
-              step === 2 ? () => setStep(1) : required ? undefined : "workspace"
-            }
+            back={step === 2 ? 1 : required ? undefined : "workspace"}
           >
-            <button
+            <Link
               className="auth-primary mt-0 flex-1"
-              onClick={() => setStep(step === 1 ? 2 : 3)}
-              type="button"
+              search={{ step: step === 1 ? 2 : 3 }}
+              to="/auth/mfa/setup"
             >
               {step === 1 ? m["mfa.next"]() : m["mfa.saved"]()}
-            </button>
+            </Link>
           </MfaActions>
         </div>
       )}

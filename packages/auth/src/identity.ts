@@ -165,23 +165,30 @@ export class Identity extends Context.Service<Identity>()(
           ),
         profile: (person: Person) =>
           profile(person).pipe(Effect.provideService(Database, database)),
-        hasPassword: Effect.fn("Identity.hasPassword")(function* (
+        loginMethods: Effect.fn("Identity.loginMethods")(function* (
           headers: Headers
         ) {
           const accounts = yield* Effect.tryPromise({
             try: () => auth.api.listUserAccounts({ headers }),
             catch: () => new SessionLookupFailed(),
           });
-          return accounts.some(
-            (account) => account.providerId === "credential"
-          );
+          return {
+            hasPassword: accounts.some(
+              (account) => account.providerId === "credential"
+            ),
+            hasGoogle:
+              Boolean(auth.options.socialProviders.google) &&
+              accounts.some((account) => account.providerId === "google"),
+          };
         }),
         session: Effect.fn("Identity.session")(function* (headers: Headers) {
           const result = yield* Effect.tryPromise({
             try: () => auth.api.getSession({ headers }),
             catch: () => new SessionLookupFailed(),
           });
-          return result?.user ?? null;
+          return {
+            ...(result ?? { user: null, session: null }),
+          };
         }),
       };
     }),

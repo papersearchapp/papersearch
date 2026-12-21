@@ -68,6 +68,7 @@
     "setup": "Configura la autenticación en dos pasos",
     "scan": "Abre tu aplicación de autenticación, elige «Añadir cuenta» y escanea el código QR. Si estás en el mismo dispositivo, introduce la clave que aparece debajo.",
     "guide": "Ver la guía de configuración",
+    "reauthenticate": "Vuelve a iniciar sesión para continuar la configuración.",
     "loading": "Preparando el código QR…",
     "verifyHint": "Introduce el código actual de seis dígitos de Papersearch de tu aplicación de autenticación. Si caduca, usa el siguiente.",
     "next": "Continuar",

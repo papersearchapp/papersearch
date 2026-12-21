@@ -24,6 +24,7 @@ function Register() {
       setError("");
       try {
         const result = await registerEmail({ data: value });
+        console.log(result);
         if ("error" in result) {
           setError(m["errors.failure"]());
         } else if (result.status === "email_verification_required") {

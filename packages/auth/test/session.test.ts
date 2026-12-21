@@ -12,6 +12,7 @@ const user = {
   updatedAt: new Date(),
   emailVerified: false,
   twoFactorEnabled: false,
+  image: null,
 };
 
 function checkSession(
@@ -29,7 +30,21 @@ function checkSession(
             expect(received).toBe(headers);
             return person instanceof SessionLookupFailed
               ? Effect.fail(person)
-              : Effect.succeed(person);
+              : Effect.succeed(
+                  person
+                    ? {
+                        user: person,
+                        session: {
+                          id: "session",
+                          userId: person.id,
+                          createdAt: new Date(),
+                          updatedAt: new Date(),
+                          expiresAt: new Date(Date.now() + 60_000),
+                          token: "test",
+                        },
+                      }
+                    : { user: null, session: null }
+                );
           },
         })
       );
@@ -70,9 +85,9 @@ test("required email verification precedes MFA enrollment", async () => {
     _tag: "MfaRequired",
   });
   const enrolled = { ...verified, twoFactorEnabled: true };
-  expect(await checkSession(enrolled)).toEqual(enrolled);
+  expect((await checkSession(enrolled)).user).toEqual(enrolled);
 });
 
 test("optional verification and MFA allow a signed-in user", async () => {
-  expect(await checkSession(user, false)).toEqual(user);
+  expect((await checkSession(user, false)).user).toEqual(user);
 });

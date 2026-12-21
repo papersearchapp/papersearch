@@ -68,6 +68,7 @@
     "setup": "Configurer la double authentification",
     "scan": "Ouvrez votre application d’authentification, choisissez « Ajouter un compte » et scannez ce QR code. Sur le même appareil, saisissez la clé ci-dessous.",
     "guide": "Consulter le guide de configuration",
+    "reauthenticate": "Reconnectez-vous pour poursuivre la configuration.",
     "loading": "Préparation du QR code…",
     "verifyHint": "Saisissez le code à six chiffres de Papersearch dans votre application d’authentification. S’il expire, utilisez le suivant.",
     "next": "Continuer",

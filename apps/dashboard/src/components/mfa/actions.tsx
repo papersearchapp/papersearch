@@ -7,30 +7,30 @@ const backStyle =
   "border-line hover:bg-ink/5 grid size-14 shrink-0 place-items-center rounded-2xl border";
 export function MfaActions({
   children,
-  onBack,
+  back,
   disabled = false,
 }: {
   children: ReactNode;
-  onBack?: (() => void) | "workspace";
+  back?: 1 | 2 | "workspace";
   disabled?: boolean;
 }) {
   return (
     <div className="flex w-full items-center gap-3">
-      {onBack === "workspace" ? (
+      {back === "workspace" ? (
         <Link aria-label={m["mfa.goBack"]()} className={backStyle} to="/">
           <ChevronLeft aria-hidden="true" />
         </Link>
       ) : (
-        typeof onBack === "function" && (
-          <button
+        back && (
+          <Link
             aria-label={m["mfa.goBack"]()}
             className={backStyle}
             disabled={disabled}
-            onClick={onBack}
-            type="button"
+            search={{ step: back }}
+            to="/auth/mfa/setup"
           >
             <ChevronLeft aria-hidden="true" />
-          </button>
+          </Link>
         )
       )}
       {children}

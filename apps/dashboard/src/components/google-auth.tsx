@@ -5,22 +5,23 @@ import { m } from "@/paraglide/messages";
 export function GoogleAuth({
   label,
   callbackFailed = false,
+  resumeMfa = false,
+  showDivider = true,
 }: {
   label: string;
   callbackFailed?: boolean;
+  resumeMfa?: boolean;
+  showDivider?: boolean;
 }) {
   const login = useMutation({
     mutationFn: async () => {
-      const result = await loginSocial();
+      const result = await loginSocial({ data: { resumeMfa } });
       if (!result.ok) {
         throw new Error(m["auth.unavailable"]());
       }
       return result.value.url;
     },
-    onSuccess: (url) => {
-      console.log(url);
-      return location.assign(url);
-    },
+    onSuccess: (url) => location.assign(url),
   });
 
   const busy = login.isPending || login.isSuccess;
@@ -43,9 +44,11 @@ export function GoogleAuth({
           {m["auth.unavailable"]()}
         </p>
       )}
-      <div className="text-sub before:bg-line after:bg-line my-6 flex items-center gap-4 before:h-px before:flex-1 after:h-px after:flex-1">
-        {m["auth.or"]()}
-      </div>
+      {showDivider && (
+        <div className="text-sub before:bg-line after:bg-line my-6 flex items-center gap-4 before:h-px before:flex-1 after:h-px after:flex-1">
+          {m["auth.or"]()}
+        </div>
+      )}
     </>
   );
 }

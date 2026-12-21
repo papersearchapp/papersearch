@@ -68,6 +68,7 @@
     "setup": "Zwei-Faktor-Authentifizierung einrichten",
     "scan": "Öffne deine Authenticator-App, wähle „Konto hinzufügen“ und scanne den QR-Code. Auf demselben Gerät kannst du stattdessen den Schlüssel unten eingeben.",
     "guide": "Anleitung zur Einrichtung",
+    "reauthenticate": "Melde dich erneut an, um die Einrichtung fortzusetzen.",
     "loading": "QR-Code wird vorbereitet…",
     "verifyHint": "Gib den aktuellen sechsstelligen Code für Papersearch aus deiner Authenticator-App ein. Ist er abgelaufen, verwende den nächsten.",
     "next": "Weiter",

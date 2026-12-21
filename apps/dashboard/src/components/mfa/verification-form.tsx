@@ -13,10 +13,10 @@ import { MfaActions } from "./actions";
 
 export function MfaForm({
   login = false,
-  onBack,
+  back,
 }: {
   login?: boolean;
-  onBack?: () => void;
+  back?: 2;
 }) {
   const [code, setCode] = useState("");
   const [backup, setBackup] = useState(false);
@@ -106,7 +106,7 @@ export function MfaForm({
           {error}
         </p>
       )}
-      <MfaActions disabled={pending} onBack={onBack}>
+      <MfaActions back={back} disabled={pending}>
         <button
           className="auth-primary mt-0 flex-1 disabled:opacity-40"
           disabled={pending || (backup ? !code.trim() : code.length !== 6)}

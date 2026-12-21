@@ -30,7 +30,7 @@ export const authMiddleware = createMiddleware({ type: "function" }).server(
       case "SessionLookupFailed":
         throw new Response("Session unavailable", { status: 503 });
       default:
-        return next({ context: { user: result } });
+        return next({ context: { ...result } });
     }
   }
 );

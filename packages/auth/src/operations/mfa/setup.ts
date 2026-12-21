@@ -1,8 +1,17 @@
 import { Effect } from "effect";
-import { MfaDisabled, MfaFailed } from "../../error";
+import {
+  MfaDisabled,
+  MfaFailed,
+  SessionAgeError,
+  SessionLookupFailed,
+} from "../../error";
 import { Identity } from "../../identity";
 import type { MfaCredentials } from "./management";
 import { mfaManagementError } from "./management";
+
+export function isMfaSessionFresh(createdAt: Date) {
+  return createdAt.getTime() >= Date.now() - 10 * 60 * 1000;
+}
 
 export const setupUserMfa = Effect.fn("Auth/SetupUserMfa")(function* ({
   headers,
@@ -10,11 +19,21 @@ export const setupUserMfa = Effect.fn("Auth/SetupUserMfa")(function* ({
 }: MfaCredentials) {
   const identity = yield* Identity;
   const { mfa } = identity;
+
   if (mfa === "disabled") {
     return yield* Effect.fail(new MfaDisabled());
   }
 
-  // Enrollment stays pending until Better Auth verifies the first TOTP.
+  const { session } = yield* identity.session(headers);
+  if (!session) {
+    return yield* new SessionLookupFailed();
+  }
+
+  if (!isMfaSessionFresh(session.createdAt)) {
+    return yield* new SessionAgeError();
+  }
+
+  // Enrollment stays pending until Better Auth verifies the first TOTP
   const result = yield* Effect.tryPromise({
     try: () =>
       identity.auth.api.enableTwoFactor({

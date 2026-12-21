@@ -1,35 +1,64 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { AuthInput } from "@/components/auth-input";
+import { GoogleAuth } from "@/components/google-auth";
 import { BackupCodes } from "@/components/mfa/backup-codes";
 import { MfaEnrollment } from "@/components/mfa/enrollment";
 import { usePendingEnrollment } from "@/components/mfa/enrollment-context";
 import { signOut } from "@/lib/auth/functions";
+import { loginEmail } from "@/lib/auth/login";
 import { mfaSettings } from "@/lib/auth/mfa/check";
 import { removeMfa } from "@/lib/auth/mfa/remove";
 import { manageMfa } from "@/lib/auth/mfa/setup";
 import { m } from "@/paraglide/messages";
 
 export const Route = createFileRoute("/auth/mfa/setup")({
-  loader: ({ abortController }) =>
-    mfaSettings({ signal: abortController.signal }),
+  validateSearch: ({
+    step,
+    account,
+  }): { step?: 1 | 2 | 3; account?: string } => ({
+    account: typeof account === "string" ? account : undefined,
+    step: step === 2 || step === 3 ? step : 1,
+  }),
+  loaderDeps: ({ search }) => ({ account: search.account }),
+  loader: async ({ abortController, deps }) => {
+    const settings = await mfaSettings({ signal: abortController.signal });
+    if (deps.account && deps.account !== settings.userId) {
+      throw redirect({ to: "/" });
+    }
+    return settings;
+  },
   component: Setup,
 });
 
 function Setup() {
-  const { enabled, policy, email, hasPassword } = Route.useLoaderData();
+  const { enabled, policy, email, hasGoogle, hasPassword, fresh } =
+    Route.useLoaderData();
+  const { step = 1 } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const handoff = usePendingEnrollment();
+
   const [result, setResult] = useState<Awaited<ReturnType<typeof manageMfa>>>(
     () =>
+      fresh &&
       !enabled &&
       policy !== "disabled" &&
       handoff.current?.email === email.toLowerCase()
         ? handoff.current.enrollment
         : null
   );
+
+  const enrolling = result?.status === "mfa_verification_required";
+  const reauthenticate =
+    !(enrolling || enabled) &&
+    policy !== "disabled" &&
+    (!fresh || result?.status === "session_too_old");
   const automatic =
-    !(enabled || hasPassword) && policy !== "disabled" && !result;
+    !(enabled || hasPassword || reauthenticate) &&
+    policy !== "disabled" &&
+    !result;
   const started = useRef(false);
+
   useEffect(() => {
     handoff.current = null;
     if (!automatic || started.current) {
@@ -46,13 +75,22 @@ function Setup() {
       })
       .catch(() => setError(m["errors.failure"]()));
   }, [automatic, handoff]);
+
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const required = !enabled && policy === "required";
-  const enrolling = result?.status === "mfa_verification_required";
+
+  // A reload loses the in-memory secret and codes. Start fresh at the QR code.
+  useEffect(() => {
+    if (!enrolling && step !== 1) {
+      void navigate({ search: { step: 1 }, replace: true });
+    }
+  }, [enrolling, navigate, step]);
+
   if (automatic && !error) {
     return <p role="status">{m["mfa.loading"]()}</p>;
   }
+
   return (
     <>
       {!enrolling && (
@@ -61,6 +99,16 @@ function Setup() {
             {enabled ? m["mfa.title"]() : m["mfa.setup"]()}
           </h1>
           <p className="text-sub mb-4 break-all">{email}</p>
+          {reauthenticate && (
+            <p className="text-sub mb-4">{m["mfa.reauthenticate"]()}</p>
+          )}
+          {reauthenticate && hasGoogle && (
+            <GoogleAuth
+              label={m["auth.google"]()}
+              resumeMfa
+              showDivider={hasPassword}
+            />
+          )}
           {enabled && <p>{m["mfa.active"]()}</p>}
         </>
       )}
@@ -68,9 +116,10 @@ function Setup() {
         <MfaEnrollment
           codes={result.backupCodes}
           required={required}
+          step={step}
           uri={result.totpURI}
         />
-      ) : result ? (
+      ) : result?.status === "backup_codes_regenerated" ? (
         <>
           <BackupCodes codes={result.backupCodes} regenerated />
           <Link className="auth-primary" to="/">
@@ -79,7 +128,7 @@ function Setup() {
         </>
       ) : !enabled && policy === "disabled" ? (
         <p>{m["mfa.disabled"]()}</p>
-      ) : (
+      ) : reauthenticate && !hasPassword ? null : (
         <form
           className="grid gap-4"
           onInput={() => setError("")}
@@ -102,6 +151,17 @@ function Setup() {
               const password = hasPassword
                 ? String(new FormData(form).get("password"))
                 : undefined;
+              if (reauthenticate && password) {
+                const login = await loginEmail({ data: { email, password } });
+                if (
+                  "error" in login ||
+                  (login.status !== "authenticated" &&
+                    login.status !== "mfa_setup_required")
+                ) {
+                  setError(m["errors.invalidLogin"]());
+                  return;
+                }
+              }
               const response =
                 action === "disable"
                   ? await removeMfa({ data: { password } })
@@ -118,8 +178,9 @@ function Setup() {
               }
             } catch {
               setError(m["errors.failure"]());
+            } finally {
+              setPending(false);
             }
-            setPending(false);
           }}
         >
           {hasPassword && (

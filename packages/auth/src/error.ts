@@ -37,3 +37,5 @@ export class EmailVerificationFailed extends Data.TaggedError(
 ) {}
 
 export class MailRenderFailed extends Data.TaggedError("MailRenderFailed") {}
+
+export class SessionAgeError extends Data.TaggedError("SessionAgeError") {}

@@ -8,17 +8,20 @@ export const requireSession = Effect.fn("Auth/RequireSession")(function* (
   const { session, requireEmailVerification, mfa } = yield* Identity;
   const user = yield* session(headers);
 
-  if (!user) {
+  if (!(user.user && user.session)) {
     return yield* new InvalidCredentials();
   }
 
-  if (requireEmailVerification && !user.emailVerified) {
+  if (requireEmailVerification && !user.user.emailVerified) {
     return yield* new UserNotVerified();
   }
 
-  if (mfa === "required" && !user.twoFactorEnabled) {
+  if (mfa === "required" && !user.user.twoFactorEnabled) {
     return yield* new MfaRequired();
   }
 
-  return user;
+  return {
+    user: user.user,
+    session: user.session,
+  };
 });

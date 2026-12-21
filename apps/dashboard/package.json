@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "bun run i18n && vite build",
-    "dev": "bun run i18n && PUBLIC_URL=${DASHBOARD_DEV_ORIGIN:-https://dashboard.papersearch.localhost} PORTLESS_TLD=localhost portless dashboard.papersearch.localhost --app-port 43170 bun --env-file=../../.env run vite --port 43170 --strictPort",
+    "dev": "bun run i18n && PUBLIC_URL=${DASHBOARD_DEV_ORIGIN:-https://dashboard.papersearch.localhost} PORTLESS_TLD=localhost portless dashboard.papersearch.localhost --app-port 43170 bun --bun --env-file=../../.env run vite --port 43170 --strictPort",
     "i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide",
     "lint": "biome check .",
     "test": "bun run i18n && bun test",

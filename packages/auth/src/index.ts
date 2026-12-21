@@ -10,3 +10,4 @@ export {
   verifyUserEmailCode,
   verifyUserMfaCode,
 } from "./operations";
+export { isMfaSessionFresh } from "./operations/mfa/setup";

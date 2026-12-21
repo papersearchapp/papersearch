@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { SmtpTransportLive } from "@papersearch/mail";
 import { betterAuth } from "better-auth";
 import { ConfigProvider, Effect } from "effect";
@@ -6,7 +6,7 @@ import { Identity, IdentityLive, loginUserGoogle } from "../src";
 
 const origin = "https://library.example.org";
 
-function startGoogle(credentials: Record<string, string>) {
+function startGoogle(credentials: Record<string, string>, resumeMfa = false) {
   return Effect.runPromise(
     Effect.gen(function* () {
       const identity = yield* Identity;
@@ -16,12 +16,41 @@ function startGoogle(credentials: Record<string, string>) {
         database: undefined,
         rateLimit: { enabled: false },
       });
-      return yield* loginUserGoogle().pipe(
+      const signIn = spyOn(api, "signInSocial");
+      const now = new Date();
+      const result = yield* loginUserGoogle(
+        resumeMfa ? new Headers() : undefined
+      ).pipe(
         Effect.provideService(Identity, {
           ...identity,
+          session: () =>
+            Effect.succeed({
+              user: {
+                id: "person",
+                name: "Person",
+                email: "person@example.org",
+                emailVerified: true,
+                image: null,
+                twoFactorEnabled: false,
+                createdAt: now,
+                updatedAt: now,
+              },
+              session: {
+                id: "session",
+                userId: "person",
+                createdAt: now,
+                updatedAt: now,
+                expiresAt: new Date(Date.now() + 60_000),
+                token: "test",
+              },
+            }),
           auth: { ...identity.auth, api },
         })
       );
+      expect(signIn.mock.calls[0]?.[0]?.body.callbackURL).toBe(
+        resumeMfa ? "/auth/mfa/setup?account=person" : "/"
+      );
+      return result;
     }).pipe(
       Effect.provide(IdentityLive),
       Effect.provide(SmtpTransportLive),
@@ -68,3 +97,14 @@ test.each([origin, "http://127.0.0.1:43170"])(
     expect(url).not.toContain("test-secret");
   }
 );
+
+test("Google reauthentication resumes optional MFA setup for the original account", async () => {
+  await startGoogle(
+    {
+      GOOGLE_CLIENT_ID: "client",
+      GOOGLE_CLIENT_SECRET: "test-secret",
+      REQUIRE_MFA: "false",
+    },
+    true
+  );
+});

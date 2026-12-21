@@ -7,12 +7,19 @@ import {
   disableUserMfa,
   Identity,
   IdentityLive,
+  isMfaSessionFresh,
   loginUserEmailPassword,
   regenerateUserMfaBackupCodes,
   registerUserEmailPassword,
   setupUserMfa,
   verifyUserMfaCode,
 } from "../src";
+
+test("MFA setup requires a session no older than ten minutes", () => {
+  const now = Date.now();
+  expect(isMfaSessionFresh(new Date(now - 599_000))).toBe(true);
+  expect(isMfaSessionFresh(new Date(now - 600_001))).toBe(false);
+});
 
 const cookies = (headers: Headers) =>
   new Headers({
@@ -68,13 +75,16 @@ test.skipIf(!url)(
         headers,
         password: credentials.password,
       });
-      expect((yield* identity.session(headers))?.twoFactorEnabled).toBe(false);
+      expect((yield* identity.session(headers)).user?.twoFactorEnabled).toBe(
+        false
+      );
       const verified = yield* verifyUserMfaCode({
         headers,
         code: authenticatorCode(setup.totpURI),
       });
       expect(
-        (yield* identity.session(cookies(verified.headers)))?.twoFactorEnabled
+        (yield* identity.session(cookies(verified.headers))).user
+          ?.twoFactorEnabled
       ).toBe(true);
 
       const challenge = yield* loginUserEmailPassword(credentials);
@@ -84,9 +94,9 @@ test.skipIf(!url)(
         ...backup,
         headers: cookies(challenge.headers),
       });
-      expect((yield* identity.session(cookies(recovered.headers)))?.email).toBe(
-        credentials.email
-      );
+      expect(
+        (yield* identity.session(cookies(recovered.headers))).user?.email
+      ).toBe(credentials.email);
 
       const next = yield* loginUserEmailPassword(credentials);
       const failure = yield* Effect.flip(
@@ -98,9 +108,9 @@ test.skipIf(!url)(
         headers: cookies(next.headers),
         code: authenticatorCode(setup.totpURI),
       });
-      expect((yield* identity.session(cookies(signedIn.headers)))?.email).toBe(
-        credentials.email
-      );
+      expect(
+        (yield* identity.session(cookies(signedIn.headers))).user?.email
+      ).toBe(credentials.email);
 
       const account = {
         headers: cookies(signedIn.headers),
@@ -140,7 +150,8 @@ test.skipIf(!url)(
           password: credentials.password,
         });
         expect(
-          (yield* identity.session(cookies(disabled.headers)))?.twoFactorEnabled
+          (yield* identity.session(cookies(disabled.headers))).user
+            ?.twoFactorEnabled
         ).toBe(false);
         expect((yield* loginUserEmailPassword(credentials)).status).toBe(
           "authenticated"
