@@ -4,6 +4,7 @@ import { renderPasswordReset, renderVerification } from "@papersearch/emails";
 import { SmtpTransport } from "@papersearch/mail";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { createAuthMiddleware } from "better-auth/api";
 import { bearer, twoFactor } from "better-auth/plugins";
 import { Context, Effect, Layer, Redacted } from "effect";
 import { MailRenderFailed, SessionLookupFailed } from "./error";
@@ -58,6 +59,13 @@ export class Identity extends Context.Service<Identity>()(
         }
       );
 
+      const factor = twoFactor({
+        issuer: "papersearch",
+        allowPasswordless: true,
+      });
+      // Better Auth only matches password sign-ins by default. Run its same
+      // challenge (including session revocation) for OAuth and ID-token logins.
+      const challenge = factor.hooks.after[0];
       const auth = betterAuth({
         database: drizzleAdapter(database.db, { provider: "pg" }),
         baseURL: env.origin,
@@ -80,6 +88,7 @@ export class Identity extends Context.Service<Identity>()(
         emailVerification: env.requireEmailVerification
           ? {
               sendOnSignUp: true,
+              sendOnSignIn: true,
               sendVerificationEmail: ({ user, token }) => {
                 const url = new URL("/auth/verify/success", env.origin);
                 url.searchParams.set("token", token);
@@ -95,7 +104,7 @@ export class Identity extends Context.Service<Identity>()(
           minPasswordLength: 12,
           maxPasswordLength: 128,
           requireEmailVerification: env.requireEmailVerification,
-          autoSignIn: true,
+          autoSignIn: !env.requireEmailVerification,
           revokeSessionsOnPasswordReset: true,
           sendResetPassword: env.recovery
             ? ({ user, url }) =>
@@ -117,10 +126,31 @@ export class Identity extends Context.Service<Identity>()(
           },
         },
         plugins: [
+          factor,
+          {
+            id: "papersearch-social-mfa",
+            hooks: {
+              after: [
+                {
+                  matcher: ({ path }) =>
+                    path === "/callback/:id" || path === "/sign-in/social",
+                  handler: challenge.handler,
+                },
+                {
+                  matcher: ({ path, context }) =>
+                    path === "/callback/:id" &&
+                    typeof context.returned === "object" &&
+                    context.returned !== null &&
+                    "twoFactorRedirect" in context.returned &&
+                    context.returned.twoFactorRedirect === true,
+                  handler: createAuthMiddleware((ctx) => {
+                    throw ctx.redirect("/auth/mfa/verify");
+                  }),
+                },
+              ],
+            },
+          },
           bearer({ requireSignature: true }),
-          twoFactor({
-            issuer: "papersearch",
-          }),
         ],
       });
 
@@ -135,6 +165,17 @@ export class Identity extends Context.Service<Identity>()(
           ),
         profile: (person: Person) =>
           profile(person).pipe(Effect.provideService(Database, database)),
+        hasPassword: Effect.fn("Identity.hasPassword")(function* (
+          headers: Headers
+        ) {
+          const accounts = yield* Effect.tryPromise({
+            try: () => auth.api.listUserAccounts({ headers }),
+            catch: () => new SessionLookupFailed(),
+          });
+          return accounts.some(
+            (account) => account.providerId === "credential"
+          );
+        }),
         session: Effect.fn("Identity.session")(function* (headers: Headers) {
           const result = yield* Effect.tryPromise({
             try: () => auth.api.getSession({ headers }),

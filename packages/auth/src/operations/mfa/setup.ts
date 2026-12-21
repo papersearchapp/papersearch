@@ -1,7 +1,6 @@
 import { Effect } from "effect";
 import { MfaDisabled, MfaFailed } from "../../error";
 import { Identity } from "../../identity";
-import { authSettings } from "../../settings";
 import type { MfaCredentials } from "./management";
 import { mfaManagementError } from "./management";
 
@@ -10,7 +9,7 @@ export const setupUserMfa = Effect.fn("Auth/SetupUserMfa")(function* ({
   password,
 }: MfaCredentials) {
   const identity = yield* Identity;
-  const { mfa } = yield* authSettings;
+  const { mfa } = identity;
   if (mfa === "disabled") {
     return yield* Effect.fail(new MfaDisabled());
   }

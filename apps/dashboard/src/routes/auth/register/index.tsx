@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Mail } from "lucide-react";
+import { GoogleAuth } from "@/components/google-auth";
 import { socialLoginEnabled } from "@/lib/auth/social";
 import { m } from "@/paraglide/messages";
 
@@ -16,20 +17,7 @@ function Register() {
       <section className="w-full max-w-100 text-center">
         <h1 className="auth-title">{m["auth.signup"]()}</h1>
 
-        {showSocial && (
-          <>
-            <div className="grid gap-3">
-              <button className="auth-method" type="button">
-                <img alt="" src="/google.svg" />
-                {m["register.google"]()}
-              </button>
-            </div>
-
-            <div className="text-sub before:bg-line after:bg-line my-6 flex items-center gap-4 before:h-px before:flex-1 after:h-px after:flex-1">
-              {m["auth.or"]()}
-            </div>
-          </>
-        )}
+        {showSocial && <GoogleAuth label={m["register.google"]()} />}
         <Link
           className="auth-method border-line hover:bg-ink/5 border bg-transparent"
           to="/auth/register/email"

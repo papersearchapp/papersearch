@@ -192,6 +192,9 @@
         "effect": "4.2.1",
         "postgres": "latest",
       },
+      "devDependencies": {
+        "drizzle-kit": "latest",
+      },
     },
     "packages/emails": {
       "name": "@papersearch/emails",

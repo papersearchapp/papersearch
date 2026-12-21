@@ -31,6 +31,8 @@ export const loginEmail = createServerFn({
         };
       }).pipe(
         Effect.catchTags({
+          UserNotVerified: () =>
+            Effect.succeed({ status: "email_verification_required" as const }),
           InvalidCredentials: () =>
             Effect.succeed({
               error: "Invalid email or password",

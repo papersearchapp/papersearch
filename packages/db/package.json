@@ -5,6 +5,7 @@
   "exports": "./src/index.ts",
   "scripts": {
     "lint": "biome check .",
+    "studio": "bun run --env-file=../../.env drizzle-kit studio",
     "test": "bun test --pass-with-no-tests",
     "typecheck": "tsc --noEmit"
   },
@@ -13,5 +14,8 @@
     "drizzle-orm": "latest",
     "effect": "4.2.1",
     "postgres": "latest"
+  },
+  "devDependencies": {
+    "drizzle-kit": "latest"
   }
 }

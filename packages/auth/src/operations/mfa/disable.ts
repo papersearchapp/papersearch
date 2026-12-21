@@ -1,7 +1,6 @@
 import { Effect } from "effect";
 import { MfaRequired } from "../../error";
 import { Identity } from "../../identity";
-import { authSettings } from "../../settings";
 import type { MfaCredentials } from "./management";
 import { mfaManagementError } from "./management";
 
@@ -10,7 +9,7 @@ export const disableUserMfa = Effect.fn("Auth/DisableUserMfa")(function* ({
   password,
 }: MfaCredentials) {
   const identity = yield* Identity;
-  const { mfa } = yield* authSettings;
+  const { mfa } = identity;
 
   // Enforce the site's enrollment policy before changing the account.
   if (mfa === "required") {

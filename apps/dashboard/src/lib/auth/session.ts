@@ -1,25 +1,28 @@
 import { Identity } from "@papersearch/auth";
 import { withinRequest } from "@papersearch/telemetry";
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
+import { getRequest } from "@tanstack/react-start/server";
 import { Effect } from "effect";
-import { z } from "zod";
+import { authMiddleware } from "../middleware";
 import { runtime } from "../runtime.server";
 
-export const getSession = createServerFn({ method: "GET" })
-  .validator(z.undefined())
-  .handler(() =>
+export const requireSession = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(({ context: { user } }) =>
     runtime.runPromise(
       Effect.gen(function* () {
-        setResponseHeader("Cache-Control", "private, no-store");
-        const { session, recovery, profile } = yield* Identity;
-        const user = yield* session(getRequest().headers);
-        return { profile: user ? yield* profile(user) : null, recovery };
-      }).pipe(
-        Effect.tapError(() => Effect.logError("Session lookup failed")),
-        Effect.withSpan("Dashboard.session"),
-        withinRequest
-      ),
+        const identity = yield* Identity;
+        return yield* identity.profile(user);
+      }).pipe(withinRequest),
       { signal: getRequest().signal }
     )
   );
+
+export const recoveryEnabled = createServerFn({ method: "GET" }).handler(() =>
+  runtime.runPromise(
+    Effect.map(Identity, (identity) => identity.recovery),
+    {
+      signal: getRequest().signal,
+    }
+  )
+);

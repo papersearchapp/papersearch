@@ -11,6 +11,7 @@ import {
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { Languages, Settings, SunMoon } from "lucide-react";
 
+import { EnrollmentProvider } from "@/components/mfa/enrollment-context";
 import { applyTheme, useTheme } from "@/components/preferences";
 import { home } from "@/lib/home";
 import { setLocale } from "@/lib/locale";
@@ -34,7 +35,7 @@ function AuthLayout() {
         Papersearch
         <img
           alt=""
-          className="size-[1cap] [[data-theme=dark]_&]:invert"
+          className="size-[1cap] in-data-[theme=dark]:invert"
           src="/icon.svg"
         />
       </a>
@@ -100,7 +101,9 @@ function AuthLayout() {
           </DropdownMenuSub>
         </DropdownMenuContent>
       </DropdownMenu>
-      <Outlet />
+      <EnrollmentProvider>
+        <Outlet />
+      </EnrollmentProvider>
     </>
   );
 }

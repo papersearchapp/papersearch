@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
 import { SmtpTransportLive } from "@papersearch/mail";
+import { betterAuth } from "better-auth";
 import { ConfigProvider, Effect } from "effect";
 import {
   disableUserMfa,
@@ -145,10 +146,7 @@ test.skipIf(!url)(
           "authenticated"
         );
       }).pipe(
-        Effect.provideService(
-          ConfigProvider.ConfigProvider,
-          ConfigProvider.fromEnvRecord(settings)
-        )
+        Effect.provideService(Identity, { ...identity, mfa: "optional" })
       );
     });
     await Effect.runPromise(
@@ -163,3 +161,102 @@ test.skipIf(!url)(
     );
   }
 );
+
+test("Google-only accounts enroll without a password and must finish MFA on return", async () => {
+  const origin = "http://localhost:43170";
+  const options = await Effect.runPromise(
+    Effect.map(Identity, (identity) => identity.auth.options).pipe(
+      Effect.provide(IdentityLive),
+      Effect.provide(SmtpTransportLive),
+      Effect.provideService(
+        ConfigProvider.ConfigProvider,
+        ConfigProvider.fromEnvRecord({
+          DATABASE_URL: "postgres://localhost/unused",
+          PUBLIC_URL: origin,
+          AUTH_SECRET: crypto.randomUUID(),
+          GOOGLE_CLIENT_ID: "client",
+          GOOGLE_CLIENT_SECRET: "test-secret",
+        })
+      )
+    )
+  );
+  const auth = betterAuth({
+    ...options,
+    database: undefined,
+    rateLimit: { enabled: false },
+  });
+  const context = await auth.$context;
+  const provider = context.socialProviders[0];
+  if (!provider || typeof provider === "function") {
+    throw new Error("Missing Google provider");
+  }
+  provider.validateAuthorizationCode = async () => ({ accessToken: "test" });
+  const user = {
+    email: "google@example.org",
+    emailVerified: true,
+    name: "Test",
+  };
+  provider.getUserInfo = async () => ({
+    user,
+    data: { ...user, sub: "google-user" },
+  });
+  async function google() {
+    const start = await auth.api.signInSocial({
+      body: { provider: "google", callbackURL: "/", disableRedirect: true },
+      returnHeaders: true,
+    });
+    const state = new URL(start.response.url ?? "").searchParams.get("state");
+    return auth.handler(
+      new Request(
+        `${origin}/api/auth/callback/google?code=test&state=${state}`,
+        { headers: cookies(start.headers) }
+      )
+    );
+  }
+  const first = await google();
+  expect(first.headers.get("location")).toBe("/");
+  const headers = cookies(first.headers);
+  expect((await auth.api.getSession({ headers }))?.user.email).toBe(user.email);
+  const setup = await auth.api.enableTwoFactor({ headers, body: {} });
+  if (setup.method !== "totp") {
+    throw new Error("Expected TOTP");
+  }
+  await auth.api.verifyTOTP({
+    headers,
+    body: { code: authenticatorCode(setup.totpURI) },
+  });
+  const next = await google();
+  expect(next.headers.get("location")).toBe("/auth/mfa/verify");
+  expect(next.headers.has("set-auth-token")).toBe(false);
+  const challenge = cookies(next.headers);
+  expect(await auth.api.getSession({ headers: challenge })).toBeNull();
+  const verified = await auth.api.verifyTOTP({
+    headers: challenge,
+    body: { code: authenticatorCode(setup.totpURI) },
+    returnHeaders: true,
+  });
+  const current = cookies(verified.headers);
+  expect((await auth.api.getSession({ headers: current }))?.user.email).toBe(
+    user.email
+  );
+  expect(
+    (await auth.api.generateBackupCodes({ headers: current, body: {} }))
+      .backupCodes.length
+  ).toBeGreaterThan(0);
+  const disabled = await auth.api.disableTwoFactor({
+    headers: current,
+    body: {},
+    returnHeaders: true,
+  });
+  expect(disabled.response.status).toBe(true);
+
+  // A linked local credential restores the password requirement.
+  const linked = cookies(disabled.headers);
+  await auth.api.setPassword({
+    headers: linked,
+    body: { newPassword: crypto.randomUUID() },
+  });
+  await expect(
+    auth.api.enableTwoFactor({ headers: linked, body: {} })
+  ).rejects.toMatchObject({ body: { code: "INVALID_PASSWORD" } });
+});

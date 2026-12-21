@@ -15,7 +15,9 @@ export default defineConfig({
       hooks: {
         "astro:config:setup"({ addWatchFile, command, injectScript }) {
           // Blume watches this config, but the injected script lives in the UI package.
-          addWatchFile(new URL(import.meta.resolve("@papersearch/ui/site-theme")));
+          addWatchFile(
+            new URL(import.meta.resolve("@papersearch/ui/site-theme"))
+          );
           const home =
             process.env.PUBLIC_WWW_URL ??
             (command === "dev"
@@ -61,7 +63,10 @@ export default defineConfig({
     sidebar: {
       display: "flat",
       items: [
-        { label: "Using Papersearch", items: ["/", "/capture", "/search"] },
+        {
+          label: "Using Papersearch",
+          items: ["/", "/capture", "/search", "/mfa"],
+        },
         { label: "Self-hosting", items: ["/setup", "/hosting", "/backup"] },
         {
           label: "How it works",

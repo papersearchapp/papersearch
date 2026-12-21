@@ -46,21 +46,25 @@ test("Google login requires both credentials", async () => {
   });
 });
 
-test("Google login returns an authorization URL and state cookie", async () => {
-  const { headers, url } = await startGoogle({
-    GOOGLE_CLIENT_ID: "client",
-    GOOGLE_CLIENT_SECRET: "test-secret",
-  });
-  expect(
-    headers.getSetCookie().some((cookie) => cookie.includes("HttpOnly"))
-  ).toBe(true);
-  const target = new URL(url);
-  expect(target.origin).toBe("https://accounts.google.com");
-  expect(target.searchParams.get("client_id")).toBe("client");
-  expect(target.searchParams.get("redirect_uri")).toBe(
-    `${origin}/api/auth/callback/google`
-  );
-  expect(target.searchParams.get("state")).toBeTruthy();
-  expect(target.searchParams.get("code_challenge")).toBeTruthy();
-  expect(url).not.toContain("test-secret");
-});
+test.each([origin, "http://127.0.0.1:43170"])(
+  "Google login returns an authorization URL and state cookie for %s",
+  async (publicUrl) => {
+    const { headers, url } = await startGoogle({
+      PUBLIC_URL: publicUrl,
+      GOOGLE_CLIENT_ID: "client",
+      GOOGLE_CLIENT_SECRET: "test-secret",
+    });
+    expect(
+      headers.getSetCookie().some((cookie) => cookie.includes("HttpOnly"))
+    ).toBe(true);
+    const target = new URL(url);
+    expect(target.origin).toBe("https://accounts.google.com");
+    expect(target.searchParams.get("client_id")).toBe("client");
+    expect(target.searchParams.get("redirect_uri")).toBe(
+      `${publicUrl}/api/auth/callback/google`
+    );
+    expect(target.searchParams.get("state")).toBeTruthy();
+    expect(target.searchParams.get("code_challenge")).toBeTruthy();
+    expect(url).not.toContain("test-secret");
+  }
+);

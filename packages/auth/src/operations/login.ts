@@ -1,7 +1,7 @@
+import { APIError } from "better-auth/api";
 import { Effect } from "effect";
-import { InvalidCredentials } from "../error";
+import { InvalidCredentials, UserNotVerified } from "../error";
 import { Identity } from "../identity";
-import { authSettings } from "../settings";
 
 export const loginUserEmailPassword = Effect.fn("Auth/LoginUserEmailPassword")(
   function* ({
@@ -14,7 +14,7 @@ export const loginUserEmailPassword = Effect.fn("Auth/LoginUserEmailPassword")(
     remember?: boolean;
   }) {
     const identity = yield* Identity;
-    const { mfa } = yield* authSettings;
+    const { mfa } = identity;
     // TODO: add custom ratelimiting, audit, telementry and analytics
 
     const { headers, response } = yield* Effect.tryPromise({
@@ -27,7 +27,12 @@ export const loginUserEmailPassword = Effect.fn("Auth/LoginUserEmailPassword")(
           },
           returnHeaders: true,
         }),
-      catch: () => new InvalidCredentials(),
+      catch: (error) =>
+        identity.requireEmailVerification &&
+        error instanceof APIError &&
+        error.body?.code === "EMAIL_NOT_VERIFIED"
+          ? new UserNotVerified()
+          : new InvalidCredentials(),
     });
 
     if ("twoFactorRedirect" in response && response.twoFactorRedirect) {

@@ -3,7 +3,7 @@ import { InvalidCredentials, MfaDisabled, MfaFailed } from "../../error";
 
 export interface MfaCredentials {
   headers: Headers;
-  password: string;
+  password?: string;
 }
 
 export function mfaManagementError(error: unknown) {

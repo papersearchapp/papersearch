@@ -1,0 +1,109 @@
+import { expect, test } from "bun:test";
+import type { Message } from "@papersearch/mail";
+import { SmtpTransport } from "@papersearch/mail";
+import { betterAuth } from "better-auth";
+import { ConfigProvider, Effect } from "effect";
+import {
+  Identity,
+  IdentityLive,
+  loginUserEmailPassword,
+  registerUserEmailPassword,
+  verifyUserEmailCode,
+} from "../src";
+
+const origin = "https://library.example.org";
+
+for (const enabled of [true, false]) {
+  test(`email verification enabled = ${enabled}`, async () => {
+    const messages: Message[] = [];
+    const credentials = {
+      email: "reader@example.org",
+      password: crypto.randomUUID(),
+    };
+    const flow = Effect.gen(function* () {
+      const registration = yield* registerUserEmailPassword({
+        ...credentials,
+        name: "Reader",
+      });
+      if (!enabled) {
+        expect(registration.status).toBe("registered");
+        expect(registration.headers.getSetCookie().length).toBeGreaterThan(0);
+        expect(messages).toHaveLength(0);
+        return;
+      }
+
+      expect(registration.status).toBe("email_verification_required");
+      expect(registration.headers.getSetCookie()).toHaveLength(0);
+      expect(messages).toHaveLength(1);
+      const wrong = yield* Effect.flip(
+        loginUserEmailPassword({
+          ...credentials,
+          password: crypto.randomUUID(),
+        })
+      );
+      expect(wrong._tag).toBe("InvalidCredentials");
+      expect(messages).toHaveLength(1);
+      const pending = yield* Effect.flip(loginUserEmailPassword(credentials));
+      expect(pending._tag).toBe("UserNotVerified");
+      expect(messages).toHaveLength(2);
+
+      for (const message of messages) {
+        expect(message.to).toBe(credentials.email);
+        expect(message.html).toContain("Verify email address");
+        const link =
+          message.html.match(/href="([^"]+verify\/success[^"]+)"/u)?.[1] ?? "";
+        expect(message.text).toContain(link);
+        const url = new URL(link);
+        expect(url.origin).toBe(origin);
+        expect(url.pathname).toBe("/auth/verify/success");
+        const token = url.searchParams.get("token") ?? "";
+        expect(token).toBeTruthy();
+        if (message === messages[1]) {
+          expect((yield* verifyUserEmailCode({ token })).status).toBe(
+            "verified"
+          );
+        }
+      }
+      expect((yield* loginUserEmailPassword(credentials)).status).toBe(
+        "authenticated"
+      );
+      expect(messages).toHaveLength(2);
+    });
+
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const identity = yield* Identity;
+        const auth = betterAuth({
+          ...identity.auth.options,
+          database: undefined,
+          rateLimit: { enabled: false },
+        });
+        yield* flow.pipe(
+          Effect.provideService(Identity, {
+            ...identity,
+            auth: { ...identity.auth, api: auth.api },
+          })
+        );
+      }).pipe(
+        Effect.provide(IdentityLive),
+        Effect.provideService(SmtpTransport, {
+          send: (message) =>
+            Effect.sync((): undefined => {
+              messages.push(message);
+            }),
+        }),
+        Effect.provideService(
+          ConfigProvider.ConfigProvider,
+          ConfigProvider.fromEnvRecord({
+            PUBLIC_URL: origin,
+            AUTH_SECRET: crypto.randomUUID(),
+            DATABASE_URL: "postgres://localhost/unused",
+            SMTP_URL: "smtp://localhost",
+            MAIL_FROM: "library@example.org",
+            EMAIL_VERIFICATION: String(enabled),
+          })
+        )
+      )
+    );
+  });
+}

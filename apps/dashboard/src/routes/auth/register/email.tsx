@@ -2,6 +2,8 @@ import { useForm } from "@tanstack/react-form";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
+import { AuthInput } from "@/components/auth-input";
+import { useStartEnrollment } from "@/components/mfa/enrollment-context";
 import { registration } from "@/lib/auth/credentials";
 import { registerEmail } from "@/lib/auth/register";
 import { m } from "@/paraglide/messages";
@@ -11,6 +13,7 @@ export const Route = createFileRoute("/auth/register/email")({
 });
 
 function Register() {
+  const startEnrollment = useStartEnrollment();
   const [error, setError] = useState("");
   const [checkMail, setCheckMail] = useState(false);
 
@@ -25,10 +28,10 @@ function Register() {
           setError(m["errors.failure"]());
         } else if (result.status === "email_verification_required") {
           setCheckMail(true);
+        } else if (result.status === "mfa_setup_required") {
+          await startEnrollment(value);
         } else {
-          location.replace(
-            result.status === "mfa_setup_required" ? "/auth/mfa/setup" : "/"
-          );
+          location.replace("/");
         }
       } catch {
         setError(m["errors.failure"]());
@@ -74,13 +77,12 @@ function Register() {
                       <label className="pl-4 font-normal" htmlFor={name}>
                         {m[`auth.${name}`]()}
                       </label>
-                      <input
+                      <AuthInput
                         aria-describedby={invalid ? `${name}-error` : undefined}
                         aria-invalid={invalid}
                         autoComplete={
                           name === "password" ? "new-password" : name
                         }
-                        className="bg-ink/6 aria-invalid:border-error-border h-14 w-full rounded-full border border-transparent px-5 text-[16px]"
                         id={name}
                         name={name}
                         onBlur={field.handleBlur}

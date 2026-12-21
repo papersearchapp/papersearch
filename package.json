@@ -13,6 +13,7 @@
     "infra": "docker compose -f docker-compose.dev.yml -f docker/worker.yml -f docker/dev-ready.yml --profile processing up -d --build",
     "infra:ai": "docker compose -f docker-compose.dev.yml -f docker/worker.yml -f docker/dev-ready.yml --profile processing --profile llm up -d --build",
     "migrate": "bun packages/db/src/migrate.ts",
+    "studio": "bun run --cwd packages/db studio",
     "test": "turbo test",
     "test:integration": "INTEGRATION=1 WITH_WORKER=1 bun test apps/api/test/integration.test.ts"
   },

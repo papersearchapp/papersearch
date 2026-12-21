@@ -52,7 +52,14 @@ export const handleAuth = Effect.fn("Dashboard.auth")(function* (
     return Response.json({ error: "size" }, { status: 413 });
   }
 
-  const { auth } = yield* Identity;
+  const { auth, mfa } = yield* Identity;
+  const path = new URL(request.url).pathname.replace(/\/+$/u, "");
+  if (
+    (mfa === "required" && path.endsWith("/two-factor/disable")) ||
+    (mfa === "disabled" && path.endsWith("/two-factor/enable"))
+  ) {
+    return Response.json({ error: "forbidden" }, { status: 403 });
+  }
   const response = yield* Effect.tryPromise(() => auth.handler(bounded)).pipe(
     Effect.orElseSucceed(() =>
       Response.json({ error: "unavailable" }, { status: 503 })

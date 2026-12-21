@@ -1,7 +1,6 @@
 import { Effect } from "effect";
 import { InvalidCredentials } from "../error";
 import { Identity } from "../identity";
-import { authSettings } from "../settings";
 
 export const registerUserEmailPassword = Effect.fn(
   "Auth/RegisterUserEmailPassword"
@@ -15,7 +14,7 @@ export const registerUserEmailPassword = Effect.fn(
   name: string;
 }) {
   const identity = yield* Identity;
-  const { mfa, requireEmailVerification } = yield* authSettings;
+  const { mfa, requireEmailVerification } = identity;
 
   // TODO: telemetry, analytics and audit logs
   const { headers, response } = yield* Effect.tryPromise({

@@ -17,6 +17,7 @@ import { Route as WorkspaceDeadlinesRouteImport } from './routes/_workspace/dead
 import { Route as WorkspaceProcessingRouteImport } from './routes/_workspace/processing'
 import { Route as WorkspaceUploadRouteImport } from './routes/_workspace/upload'
 import { Route as AuthMfaRouteImport } from './routes/auth/mfa'
+import { Route as AuthRecoveryRouteImport } from './routes/auth/recovery'
 import { Route as WorkspaceChatFolderRouteImport } from './routes/_workspace/chat_.$folder'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AuthLoginIndexRouteImport } from './routes/auth/login/index'
@@ -66,6 +67,11 @@ const WorkspaceUploadRoute = WorkspaceUploadRouteImport.update({
 const AuthMfaRoute = AuthMfaRouteImport.update({
   id: '/mfa',
   path: '/mfa',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthRecoveryRoute = AuthRecoveryRouteImport.update({
+  id: '/recovery',
+  path: '/recovery',
   getParentRoute: () => AuthRoute,
 } as any)
 const WorkspaceChatFolderRoute = WorkspaceChatFolderRouteImport.update({
@@ -133,6 +139,7 @@ export interface FileRoutesByFullPath {
   '/processing': typeof WorkspaceProcessingRoute
   '/upload': typeof WorkspaceUploadRoute
   '/auth/mfa': typeof AuthMfaRouteWithChildren
+  '/auth/recovery': typeof AuthRecoveryRoute
   '/chat/$folder': typeof WorkspaceChatFolderRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/auth/login/email': typeof AuthLoginEmailRoute
@@ -152,6 +159,7 @@ export interface FileRoutesByTo {
   '/processing': typeof WorkspaceProcessingRoute
   '/upload': typeof WorkspaceUploadRoute
   '/auth/mfa': typeof AuthMfaRouteWithChildren
+  '/auth/recovery': typeof AuthRecoveryRoute
   '/': typeof WorkspaceIndexRoute
   '/chat/$folder': typeof WorkspaceChatFolderRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -174,6 +182,7 @@ export interface FileRoutesById {
   '/_workspace/processing': typeof WorkspaceProcessingRoute
   '/_workspace/upload': typeof WorkspaceUploadRoute
   '/auth/mfa': typeof AuthMfaRouteWithChildren
+  '/auth/recovery': typeof AuthRecoveryRoute
   '/_workspace/': typeof WorkspaceIndexRoute
   '/_workspace/chat_/$folder': typeof WorkspaceChatFolderRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -197,6 +206,7 @@ export interface FileRouteTypes {
     | '/processing'
     | '/upload'
     | '/auth/mfa'
+    | '/auth/recovery'
     | '/chat/$folder'
     | '/api/auth/$'
     | '/auth/login/email'
@@ -216,6 +226,7 @@ export interface FileRouteTypes {
     | '/processing'
     | '/upload'
     | '/auth/mfa'
+    | '/auth/recovery'
     | '/'
     | '/chat/$folder'
     | '/api/auth/$'
@@ -237,6 +248,7 @@ export interface FileRouteTypes {
     | '/_workspace/processing'
     | '/_workspace/upload'
     | '/auth/mfa'
+    | '/auth/recovery'
     | '/_workspace/'
     | '/_workspace/chat_/$folder'
     | '/api/auth/$'
@@ -313,6 +325,13 @@ declare module '@tanstack/react-router' {
       path: '/mfa'
       fullPath: '/auth/mfa'
       preLoaderRoute: typeof AuthMfaRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/auth/recovery': {
+      id: '/auth/recovery'
+      path: '/recovery'
+      fullPath: '/auth/recovery'
+      preLoaderRoute: typeof AuthRecoveryRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_workspace/chat_/$folder': {
@@ -435,6 +454,7 @@ const AuthMfaRouteWithChildren =
 
 interface AuthRouteChildren {
   AuthMfaRoute: typeof AuthMfaRouteWithChildren
+  AuthRecoveryRoute: typeof AuthRecoveryRoute
   AuthLoginEmailRoute: typeof AuthLoginEmailRoute
   AuthRegisterEmailRoute: typeof AuthRegisterEmailRoute
   AuthVerifySuccessRoute: typeof AuthVerifySuccessRoute
@@ -445,6 +465,7 @@ interface AuthRouteChildren {
 
 const AuthRouteChildren: AuthRouteChildren = {
   AuthMfaRoute: AuthMfaRouteWithChildren,
+  AuthRecoveryRoute: AuthRecoveryRoute,
   AuthLoginEmailRoute: AuthLoginEmailRoute,
   AuthRegisterEmailRoute: AuthRegisterEmailRoute,
   AuthVerifySuccessRoute: AuthVerifySuccessRoute,

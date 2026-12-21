@@ -17,7 +17,7 @@ import {
   SidebarTrigger,
 } from "@papersearch/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useRouter } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { FolderPlus, LogOut, ShieldCheck, Users } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useRef, useState } from "react";
@@ -191,6 +191,13 @@ export function Workspace({ profile }: { profile: Home }) {
                 </div>
                 <div className="flex items-center justify-between">
                   <Preferences />
+                  <Link
+                    aria-label={m["mfa.title"]()}
+                    title={m["mfa.title"]()}
+                    to="/auth/mfa/setup"
+                  >
+                    <ShieldCheck size={18} />
+                  </Link>
                   <Button
                     aria-label={m["auth.signout"]()}
                     disabled={signOut.isPending}

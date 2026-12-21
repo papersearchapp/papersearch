@@ -1,5 +1,5 @@
 import { modes, stages, statuses } from "@papersearch/contracts";
-import { sql } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
   boolean,
   index,
@@ -14,7 +14,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-import { id, space } from "./workspaces";
+import { user } from "./auth";
+import { id, invitations, members, space, spaces } from "./workspaces";
 export const documentStatus = pgEnum("document_status", [
   ...statuses,
   "deleting",
@@ -99,3 +100,59 @@ export const chunks = pgTable(
   { doc: doc(), key: text().notNull(), data: jsonb().notNull() },
   (t) => [primaryKey({ columns: [t.doc, t.key] })]
 );
+
+export const spacesRelations = relations(spaces, ({ one, many }) => ({
+  ownerUser: one(user, { fields: [spaces.owner], references: [user.id] }),
+  members: many(members),
+  invitations: many(invitations),
+  documents: many(documents),
+}));
+
+export const documentsRelations = relations(documents, ({ one, many }) => ({
+  workspace: one(spaces, {
+    fields: [documents.space],
+    references: [spaces.id],
+  }),
+  pages: many(pages),
+  metadata: one(metadata),
+  deadlines: many(deadlines),
+  tags: many(tags),
+  correspondent: one(correspondents),
+  chunks: many(chunks),
+}));
+
+export const pagesRelations = relations(pages, ({ one }) => ({
+  document: one(documents, { fields: [pages.doc], references: [documents.id] }),
+}));
+
+export const metadataRelations = relations(metadata, ({ one }) => ({
+  document: one(documents, {
+    fields: [metadata.doc],
+    references: [documents.id],
+  }),
+}));
+
+export const deadlinesRelations = relations(deadlines, ({ one }) => ({
+  document: one(documents, {
+    fields: [deadlines.doc],
+    references: [documents.id],
+  }),
+}));
+
+export const tagsRelations = relations(tags, ({ one }) => ({
+  document: one(documents, { fields: [tags.doc], references: [documents.id] }),
+}));
+
+export const correspondentsRelations = relations(correspondents, ({ one }) => ({
+  document: one(documents, {
+    fields: [correspondents.doc],
+    references: [documents.id],
+  }),
+}));
+
+export const chunksRelations = relations(chunks, ({ one }) => ({
+  document: one(documents, {
+    fields: [chunks.doc],
+    references: [documents.id],
+  }),
+}));
