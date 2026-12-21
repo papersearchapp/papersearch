@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
+import { Identity, IdentityLive, SessionLookupFailed } from "@papersearch/auth";
 import { SmtpTransportLive } from "@papersearch/mail";
 import { ConfigProvider, Effect } from "effect";
-import { Identity, IdentityLive, requireSession } from "../src";
-import { SessionLookupFailed } from "../src/error";
+import { requireSession } from "../src/lib/runtime.server";
 
 const user = {
   id: "person",
@@ -17,16 +17,17 @@ const user = {
 
 function checkSession(
   person: typeof user | null | SessionLookupFailed,
-  required = true
+  required = true,
+  mode: Parameters<typeof requireSession>[1] = "workspace"
 ) {
   return Effect.runPromise(
     Effect.gen(function* () {
       const identity = yield* Identity;
       const headers = new Headers();
-      return yield* requireSession(headers).pipe(
+      return yield* requireSession(headers, mode).pipe(
         Effect.provideService(Identity, {
           ...identity,
-          session: (received) => {
+          lookupSession: (received) => {
             expect(received).toBe(headers);
             return person instanceof SessionLookupFailed
               ? Effect.fail(person)
@@ -84,6 +85,10 @@ test("required email verification precedes MFA enrollment", async () => {
   await expect(checkSession(verified)).rejects.toMatchObject({
     _tag: "MfaRequired",
   });
+  expect((await checkSession(verified, true, "verified")).user).toEqual(
+    verified
+  );
+
   const enrolled = { ...verified, twoFactorEnabled: true };
   expect((await checkSession(enrolled)).user).toEqual(enrolled);
 });

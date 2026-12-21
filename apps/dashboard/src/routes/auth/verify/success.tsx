@@ -8,13 +8,23 @@ export const Route = createFileRoute("/auth/verify/success")({
   }),
   loaderDeps: ({ search }) => ({ token: search.token }),
   loader: async ({ deps: { token } }) => ({
-    verified: token ? (await verifyEmail({ data: { token } })).success : false,
+    status: token
+      ? (await verifyEmail({ data: { token } })).status
+      : "invalid_code",
   }),
   component: VerificationResult,
 });
 
 function VerificationResult() {
-  const { verified } = Route.useLoaderData();
+  const { status } = Route.useLoaderData();
+  const verified = status === "verified";
+  let failure = m["verification.invalid"]();
+  if (status === "server_error") {
+    failure = m["errors.serviceUnavailable"]();
+  }
+  if (status === "rate_limited") {
+    failure = m["errors.tooManyAttempts"]();
+  }
 
   return (
     <main className="auth-page">
@@ -23,9 +33,7 @@ function VerificationResult() {
           {verified ? (
             m["verification.done"]()
           ) : (
-            <span className="text-error-text">
-              {m["verification.invalid"]()}
-            </span>
+            <span className="text-error-text">{failure}</span>
           )}
         </h1>
         <p className="text-sub text-[16px] leading-6 text-balance">

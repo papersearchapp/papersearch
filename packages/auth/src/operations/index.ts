@@ -7,5 +7,4 @@ export {
   verifyUserMfaCode,
 } from "./mfa";
 export { registerUserEmailPassword } from "./register";
-export { requireSession } from "./session";
 export { verifyUserEmailCode } from "./verify";

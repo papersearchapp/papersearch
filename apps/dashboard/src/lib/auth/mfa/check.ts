@@ -1,49 +1,38 @@
 import { Identity, isMfaSessionFresh } from "@papersearch/auth";
-import { redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
+import { getRequest } from "@tanstack/react-start/server";
 import { Effect } from "effect";
+import { verifiedMiddleware } from "@/lib/middleware";
 import { runtime } from "../../runtime.server";
 
-export const mfaSettings = createServerFn({ method: "GET" }).handler(
-  async () => {
-    setResponseHeader("Cache-Control", "private, no-store");
+export const mfaSettings = createServerFn({ method: "GET" })
+  .middleware([verifiedMiddleware])
+  .handler(async ({ context: { user, session } }) => {
     const request = getRequest();
-    const {
-      user: { user, session },
-      hasGoogle,
-      policy,
-      verify,
-      hasPassword,
-    } = await runtime.runPromise(
+    const result = await runtime.runPromise(
       Effect.gen(function* () {
         const identity = yield* Identity;
-        const person = yield* identity.session(request.headers);
+        const methods = yield* identity.loginMethods(request.headers);
         return {
-          user: person,
-          ...(person.user
-            ? yield* identity.loginMethods(request.headers)
-            : { hasPassword: false, hasGoogle: false }),
+          ...methods,
           policy: identity.mfa,
-          verify: identity.requireEmailVerification,
+          enabled: Boolean(user.twoFactorEnabled),
+          email: user.email,
+          userId: user.id,
+          fresh: isMfaSessionFresh(session.createdAt),
         };
-      }),
+      }).pipe(
+        Effect.match({
+          onFailure: (error) => error._tag,
+          onSuccess: (value) => value,
+        })
+      ),
       { signal: request.signal }
     );
-    if (!(user && session)) {
-      throw redirect({ to: "/auth/login", search: { failed: undefined } });
+    switch (result) {
+      case "SessionLookupFailed":
+        throw new Response("Session unavailable", { status: 503 });
+      default:
+        return result;
     }
-    if (verify && !user.emailVerified) {
-      throw redirect({ to: "/auth/verify" });
-    }
-    return {
-      enabled: Boolean(user.twoFactorEnabled),
-      policy,
-      email: user.email,
-      userId: user.id,
-      fresh: isMfaSessionFresh(session.createdAt),
-      hasGoogle,
-      hasPassword,
-    };
-  }
-);
+  });

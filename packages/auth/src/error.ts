@@ -39,3 +39,11 @@ export class EmailVerificationFailed extends Data.TaggedError(
 export class MailRenderFailed extends Data.TaggedError("MailRenderFailed") {}
 
 export class SessionAgeError extends Data.TaggedError("SessionAgeError") {}
+
+export class AuthenticationUnavailable extends Data.TaggedError(
+  "AuthenticationUnavailable"
+) {}
+
+export class ExistingFactorRequired extends Data.TaggedError(
+  "ExistingFactorRequired"
+) {}

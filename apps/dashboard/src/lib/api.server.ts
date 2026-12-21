@@ -1,4 +1,3 @@
-import { authFailure } from "@papersearch/contracts";
 import { Config, Context, Effect, Layer, Option, Schema } from "effect";
 import {
   FetchHttpClient,
@@ -13,14 +12,7 @@ const busy = Schema.Struct({ error: Schema.Literal("busy") });
 const unavailable = new ApiFailure({ reason: "serviceUnavailable" });
 const invalid = new ApiFailure({ reason: "failure" });
 
-const failureReason = Effect.fn("Dashboard.failure")(function* (
-  path: string,
-  status: number,
-  data: unknown
-): Effect.fn.Return<FailureReason> {
-  if (path.startsWith("auth/")) {
-    return yield* authFailure(path, status, data);
-  }
+function failureReason(status: number, data: unknown): FailureReason {
   switch (status) {
     case 401:
       return "expired";
@@ -33,8 +25,9 @@ const failureReason = Effect.fn("Dashboard.failure")(function* (
     default:
       return status >= 500 ? "serviceUnavailable" : "failure";
   }
-});
+}
 
+export type WorkspacePath = "spaces" | "invites" | `spaces/${string}`;
 export type Body = Record<string, string> | FormData;
 
 export class DashboardApi extends Context.Service<DashboardApi>()(
@@ -43,26 +36,21 @@ export class DashboardApi extends Context.Service<DashboardApi>()(
     make: Effect.gen(function* () {
       const client = yield* HttpClient.HttpClient;
       const port = yield* Config.Port("DEV_API_PORT").pipe(
-        Config.withDefault(43_172)
+        Config.withDefault(43_172),
+        Effect.mapError(() => unavailable)
       );
       const origin = yield* Config.String("INTERNAL_API_URL").pipe(
-        Config.withDefault(`http://127.0.0.1:${port}`)
+        Config.withDefault(`http://127.0.0.1:${port}`),
+        Effect.mapError(() => unavailable)
       );
 
-      return Effect.fn("Dashboard.api")(function* <T, E, R>(
-        authHandler: (request: Request) => Effect.Effect<Response, E, R>,
+      return Effect.fn("Dashboard.api")(function* <T>(
         headers: Headers,
-        path: string,
+        path: WorkspacePath,
         schema: Schema.Decoder<T>,
         body?: Body
       ) {
-        const isAuth = path.startsWith("auth/");
-        const base = isAuth
-          ? yield* Config.String("PUBLIC_URL").pipe(
-              Effect.mapError(() => unavailable)
-            )
-          : origin;
-        const url = `${base}/api/${path}`;
+        const url = `${origin}/api/${path}`;
         let request = body
           ? HttpClientRequest.post(url)
           : HttpClientRequest.get(url);
@@ -80,26 +68,20 @@ export class DashboardApi extends Context.Service<DashboardApi>()(
           );
         }
 
-        const response = isAuth
-          ? yield* HttpClientRequest.toWeb(request).pipe(
-              Effect.flatMap(authHandler),
-              Effect.map((web) => HttpClientResponse.fromWeb(request, web)),
-              Effect.mapError(() => unavailable)
-            )
-          : yield* client.execute(request).pipe(
-              Effect.provideService(FetchHttpClient.RequestInit, {
-                redirect: "error",
-              }),
-              // Keep search terms and session headers out of HTTP client spans.
-              Effect.provideService(HttpClient.TracerDisabledWhen, () => true),
-              Effect.mapError(() => unavailable)
-            );
+        const response = yield* client.execute(request).pipe(
+          Effect.provideService(FetchHttpClient.RequestInit, {
+            redirect: "error",
+          }),
+          // Keep search terms and session headers out of HTTP client spans.
+          Effect.provideService(HttpClient.TracerDisabledWhen, () => true),
+          Effect.mapError(() => unavailable)
+        );
         if (response.status < 200 || response.status >= 300) {
           // Proxies can return HTML. Keep the original status in that case.
           const data = yield* response.json.pipe(
             Effect.orElseSucceed(() => null)
           );
-          const reason = yield* failureReason(path, response.status, data);
+          const reason = failureReason(response.status, data);
           return yield* Effect.fail(new ApiFailure({ reason }));
         }
 

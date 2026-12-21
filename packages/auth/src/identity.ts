@@ -4,13 +4,16 @@ import { renderPasswordReset, renderVerification } from "@papersearch/emails";
 import { SmtpTransport } from "@papersearch/mail";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { createAuthMiddleware } from "better-auth/api";
+import { getOAuthState, getSessionFromCtx } from "better-auth/api";
 import { bearer, twoFactor } from "better-auth/plugins";
 import { Context, Effect, Layer, Redacted } from "effect";
+import { audit } from "./audit";
 import { MailRenderFailed, SessionLookupFailed } from "./error";
 import type { Person } from "./operations/profile";
 import { insertSpace, profile } from "./operations/profile";
+import { identityFailure, requiresEnrollment } from "./policy";
 import { authSettings } from "./settings";
+import { socialMfa } from "./social-mfa";
 
 export const publicOrigin = authSettings.pipe(
   Effect.map(({ origin }) => origin)
@@ -63,17 +66,66 @@ export class Identity extends Context.Service<Identity>()(
         issuer: "papersearch",
         allowPasswordless: true,
       });
-      // Better Auth only matches password sign-ins by default. Run its same
-      // challenge (including session revocation) for OAuth and ID-token logins.
-      const challenge = factor.hooks.after[0];
+      const runCallback = Effect.runPromiseWith(yield* Effect.context<never>());
       const auth = betterAuth({
         database: drizzleAdapter(database.db, { provider: "pg" }),
         baseURL: env.origin,
         secret: Redacted.value(env.authSecret),
         trustedOrigins: [env.origin],
+        account: {
+          accountLinking: { enabled: false, allowUnlinkingAll: false },
+        },
+        databaseHooks: {
+          session: {
+            create: {
+              before: async (session, ctx) => {
+                if (ctx?.path !== "/callback/:id") {
+                  return;
+                }
+                const state = await getOAuthState();
+                if (state?.purpose !== "mfa") {
+                  return;
+                }
+                const original = await getSessionFromCtx(ctx);
+                if (
+                  !original ||
+                  state.originalSession !== original.session.id ||
+                  session.userId !== original.user.id ||
+                  state.expectedUser !== session.userId
+                ) {
+                  return false;
+                }
+              },
+            },
+          },
+          user: {
+            update: {
+              before: async (change, ctx) => {
+                // A failed revocation must stop the flag change. The plugin
+                // creates a replacement only after this update succeeds.
+                if (
+                  ctx &&
+                  typeof change.twoFactorEnabled === "boolean" &&
+                  (ctx.path === "/two-factor/verify-totp" ||
+                    ctx.path === "/two-factor/disable")
+                ) {
+                  const active = await getSessionFromCtx(ctx);
+                  if (!active) {
+                    throw new SessionLookupFailed();
+                  }
+                  await ctx.context.internalAdapter.deleteUserSessions(
+                    active.user.id
+                  );
+                  await runCallback(audit("sessions_revoked"));
+                }
+              },
+            },
+          },
+        },
         socialProviders: {
           ...(env.google && {
             google: {
+              prompt: "select_account",
               clientId: env.google.clientId,
               clientSecret: Redacted.value(env.google.clientSecret),
             },
@@ -83,7 +135,11 @@ export class Identity extends Context.Service<Identity>()(
         advanced: {
           useSecureCookies: env.origin.startsWith("https:"),
           defaultCookieAttributes: { httpOnly: true, sameSite: "lax" },
-          ipAddress: { ipAddressHeaders: ["x-real-ip"] },
+          ipAddress: {
+            ipAddressHeaders: env.trustProxy
+              ? ["x-real-ip"]
+              : ["x-papersearch-client-ip"],
+          },
         },
         emailVerification: env.requireEmailVerification
           ? {
@@ -108,8 +164,12 @@ export class Identity extends Context.Service<Identity>()(
           revokeSessionsOnPasswordReset: true,
           sendResetPassword: env.recovery
             ? ({ user, url }) =>
-                Effect.runPromise(
-                  sendAccountEmail(user.email, renderPasswordReset, url)
+                runCallback(
+                  // Recovery requests must look identical for unknown addresses
+                  // and delivery failures. Report delivery problems to operators.
+                  sendAccountEmail(user.email, renderPasswordReset, url).pipe(
+                    Effect.catch(() => audit("reset_delivery_failed"))
+                  )
                 )
             : undefined,
         },
@@ -127,35 +187,27 @@ export class Identity extends Context.Service<Identity>()(
         },
         plugins: [
           factor,
-          {
-            id: "papersearch-social-mfa",
-            hooks: {
-              after: [
-                {
-                  matcher: ({ path }) =>
-                    path === "/callback/:id" || path === "/sign-in/social",
-                  handler: challenge.handler,
-                },
-                {
-                  matcher: ({ path, context }) =>
-                    path === "/callback/:id" &&
-                    typeof context.returned === "object" &&
-                    context.returned !== null &&
-                    "twoFactorRedirect" in context.returned &&
-                    context.returned.twoFactorRedirect === true,
-                  handler: createAuthMiddleware((ctx) => {
-                    throw ctx.redirect("/auth/mfa/verify");
-                  }),
-                },
-              ],
-            },
-          },
+          socialMfa(factor),
           bearer({ requireSignature: true }),
         ],
       });
 
+      const lookupSession = Effect.fn("Identity.lookupSession")(function* (
+        headers: Headers
+      ) {
+        const result = yield* Effect.tryPromise({
+          try: () => auth.api.getSession({ headers }),
+          catch: () => new SessionLookupFailed(),
+        });
+        return {
+          ...(result ?? { user: null, session: null }),
+        };
+      });
       return {
         auth,
+        origin: env.origin,
+        trustProxy: env.trustProxy,
+        googleEnabled: Boolean(env.google),
         mfa: env.mfa,
         requireEmailVerification: env.requireEmailVerification,
         recovery: env.recovery,
@@ -181,14 +233,18 @@ export class Identity extends Context.Service<Identity>()(
               accounts.some((account) => account.providerId === "google"),
           };
         }),
+        lookupSession,
+        // Existing service consumers need a workspace-eligible person or null.
         session: Effect.fn("Identity.session")(function* (headers: Headers) {
-          const result = yield* Effect.tryPromise({
-            try: () => auth.api.getSession({ headers }),
-            catch: () => new SessionLookupFailed(),
-          });
-          return {
-            ...(result ?? { user: null, session: null }),
-          };
+          const { user } = yield* lookupSession(headers);
+          if (
+            !user ||
+            identityFailure(user, env) ||
+            requiresEnrollment(user, env.mfa)
+          ) {
+            return null;
+          }
+          return user;
         }),
       };
     }),

@@ -1,22 +1,14 @@
 import { Effect } from "effect";
-import {
-  MfaDisabled,
-  MfaFailed,
-  SessionAgeError,
-  SessionLookupFailed,
-} from "../../error";
+import { audit } from "../../audit";
+import { MfaDisabled, MfaFailed } from "../../error";
 import { Identity } from "../../identity";
 import type { MfaCredentials } from "./management";
-import { mfaManagementError } from "./management";
+import { mfaManagementError, requireMfaManagement } from "./management";
 
-export function isMfaSessionFresh(createdAt: Date) {
-  return createdAt.getTime() >= Date.now() - 10 * 60 * 1000;
-}
-
-export const setupUserMfa = Effect.fn("Auth/SetupUserMfa")(function* ({
-  headers,
-  password,
-}: MfaCredentials) {
+export const setupUserMfa = Effect.fn("Auth/SetupUserMfa")(function* (
+  input: MfaCredentials
+) {
+  const { headers, password } = input;
   const identity = yield* Identity;
   const { mfa } = identity;
 
@@ -24,15 +16,7 @@ export const setupUserMfa = Effect.fn("Auth/SetupUserMfa")(function* ({
     return yield* Effect.fail(new MfaDisabled());
   }
 
-  const { session } = yield* identity.session(headers);
-  if (!session) {
-    return yield* new SessionLookupFailed();
-  }
-
-  if (!isMfaSessionFresh(session.createdAt)) {
-    return yield* new SessionAgeError();
-  }
-
+  yield* requireMfaManagement(input, "setup");
   // Enrollment stays pending until Better Auth verifies the first TOTP
   const result = yield* Effect.tryPromise({
     try: () =>
@@ -48,6 +32,7 @@ export const setupUserMfa = Effect.fn("Auth/SetupUserMfa")(function* ({
     return yield* Effect.fail(new MfaFailed());
   }
 
+  yield* audit("mfa_setup");
   return {
     status: "mfa_verification_required",
     headers: result.headers,

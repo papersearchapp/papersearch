@@ -1,29 +1,50 @@
-import { verifyUserMfaCode } from "@papersearch/auth";
+import { Identity, verifyUserMfaCode } from "@papersearch/auth";
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
-import { Effect, Schema } from "effect";
-import { runtime } from "../../runtime.server";
+import { getRequest } from "@tanstack/react-start/server";
+import { Effect } from "effect";
+import { z } from "zod";
+import { rateLimitMiddleware } from "@/lib/middleware";
+import { forwardCookies, runtime } from "../../runtime.server";
 
-import { forwardCookies } from "./cookies.server";
 export const verifyMfa = createServerFn({ method: "POST" })
+  .middleware([rateLimitMiddleware("verifyMfa")])
   .validator(
-    Schema.toStandardSchemaV1(
-      Schema.Struct({
-        code: Schema.String.check(Schema.isBetweenLength(1, 64)),
-        method: Schema.Literals(["totp", "backup"]),
-      })
-    )
+    z.object({
+      code: z.string().min(1).max(64),
+      method: z.enum(["totp", "backup"]),
+    })
   )
-  .handler(({ data }) => {
-    setResponseHeader("Cache-Control", "private, no-store");
+  .handler(({ context, data }) => {
     const request = getRequest();
     return runtime.runPromise(
-      verifyUserMfaCode({ ...data, headers: request.headers }).pipe(
+      context.rateLimit.pipe(
+        Effect.andThen(Identity),
+        Effect.flatMap((identity) => identity.lookupSession(request.headers)),
+        Effect.flatMap((active) =>
+          verifyUserMfaCode({ ...data, active, headers: request.headers })
+        ),
         Effect.match({
-          onFailure: () => false,
+          onFailure: (error) => {
+            switch (error._tag) {
+              case "SessionAgeError":
+                return { status: "session_too_old" } as const;
+              case "AuthenticationRateLimited":
+                return {
+                  status: "failed",
+                  reason: "errors.tooManyAttempts",
+                } as const;
+              case "InvalidMfaCode":
+                return { status: "failed", reason: "mfa.invalid" } as const;
+              default:
+                return {
+                  status: "failed",
+                  reason: "errors.serviceUnavailable",
+                } as const;
+            }
+          },
           onSuccess: ({ headers }) => {
-            forwardCookies(headers);
-            return true;
+            forwardCookies(headers.getSetCookie());
+            return { status: "authenticated" } as const;
           },
         })
       ),

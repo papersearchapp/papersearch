@@ -1,6 +1,8 @@
+import { APIError } from "better-auth/api";
 import { Effect } from "effect";
-import { InvalidCredentials } from "../error";
+import { AuthenticationUnavailable, InvalidCredentials } from "../error";
 import { Identity } from "../identity";
+import { requiresEnrollment } from "../policy";
 
 export const registerUserEmailPassword = Effect.fn(
   "Auth/RegisterUserEmailPassword"
@@ -16,7 +18,6 @@ export const registerUserEmailPassword = Effect.fn(
   const identity = yield* Identity;
   const { mfa, requireEmailVerification } = identity;
 
-  // TODO: telemetry, analytics and audit logs
   const { headers, response } = yield* Effect.tryPromise({
     try: () =>
       identity.auth.api.signUpEmail({
@@ -27,7 +28,10 @@ export const registerUserEmailPassword = Effect.fn(
         },
         returnHeaders: true,
       }),
-    catch: () => new InvalidCredentials(),
+    catch: (error) =>
+      error instanceof APIError && error.statusCode < 500
+        ? new InvalidCredentials()
+        : new AuthenticationUnavailable(),
   });
 
   if (!response.token && requireEmailVerification) {
@@ -37,7 +41,7 @@ export const registerUserEmailPassword = Effect.fn(
     } as const;
   }
 
-  if (mfa === "required" && !response.user.twoFactorEnabled) {
+  if (requiresEnrollment(response.user, mfa)) {
     return {
       status: "mfa_setup_required",
       headers,

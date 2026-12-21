@@ -4,8 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { AuthInput } from "@/components/auth-input";
 import { useStartEnrollment } from "@/components/mfa/enrollment-context";
-import { registration } from "@/lib/auth/credentials";
-import { registerEmail } from "@/lib/auth/register";
+import { registerEmail, registration } from "@/lib/auth/register";
 import { m } from "@/paraglide/messages";
 
 export const Route = createFileRoute("/auth/register/email")({
@@ -26,7 +25,7 @@ function Register() {
         const result = await registerEmail({ data: value });
         console.log(result);
         if ("error" in result) {
-          setError(m["errors.failure"]());
+          setError(m[`errors.${result.error}`]());
         } else if (result.status === "email_verification_required") {
           setCheckMail(true);
         } else if (result.status === "mfa_setup_required") {

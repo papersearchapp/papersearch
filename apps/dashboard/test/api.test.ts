@@ -1,17 +1,11 @@
 import { afterAll, afterEach, expect, mock, spyOn, test } from "bun:test";
 import { detail, listing } from "@papersearch/contracts";
 import type { Schema } from "effect";
-import { ConfigProvider, Effect, ManagedRuntime } from "effect";
-import type { Body } from "../src/lib/api.server";
+import { Effect, ManagedRuntime } from "effect";
+import type { Body, WorkspacePath } from "../src/lib/api.server";
 import { DashboardApi, DashboardApiLive } from "../src/lib/api.server";
 import { retryInput } from "../src/lib/documents/inputs";
-import {
-  authenticated,
-  identified,
-  invitation,
-  reset,
-  signedOut,
-} from "../src/lib/responses.server";
+import { identified, invitation } from "../src/lib/responses.server";
 import { message, unwrap } from "../src/lib/result";
 import { m } from "../src/paraglide/messages";
 
@@ -25,23 +19,12 @@ const headers = new Headers({
 
 const runtime = ManagedRuntime.make(DashboardApiLive);
 
-function call<T>(path: string, schema: Schema.Decoder<T>, body?: Body) {
+function call<T>(path: WorkspacePath, schema: Schema.Decoder<T>, body?: Body) {
   return runtime.runPromise(
     Effect.gen(function* () {
       const api = yield* DashboardApi;
-      return yield* api(
-        (request) => Effect.tryPromise(() => fetch(request)),
-        headers,
-        path,
-        schema,
-        body
-      );
-    }).pipe(
-      Effect.provideService(
-        ConfigProvider.ConfigProvider,
-        ConfigProvider.fromEnvRecord({ PUBLIC_URL: "https://example.test" })
-      )
-    )
+      return yield* api(headers, path, schema, body);
+    })
   );
 }
 
@@ -68,26 +51,20 @@ test("document actions require both UUIDs and a supported mode", () => {
   }
 });
 
-test("only browser session headers are forwarded and auth responses drop tokens", async () => {
-  const response = Response.json({ user: { id: "test" }, token: "discard" });
+test("only browser session headers are forwarded to workspace endpoints", async () => {
+  const id = crypto.randomUUID();
+  const response = Response.json({ id, token: "discard" });
   response.headers.append("set-cookie", "session=test; HttpOnly");
   response.headers.append("set-cookie", "other=1; HttpOnly");
   const request = spyOn(globalThis, "fetch").mockResolvedValue(response);
-  expect(
-    await call("auth/sign-in/email", authenticated, {
-      email: "test@example.test",
-    })
-  ).toEqual({
-    value: { user: { id: "test" } },
+  expect(await call("spaces", identified, {})).toEqual({
+    value: { id },
     cookies: ["session=test; HttpOnly", "other=1; HttpOnly"],
   });
-  const [input] = request.mock.calls[0];
-  if (!(input instanceof Request)) {
-    throw new Error("Expected an in-process auth request");
-  }
-  expect(input.url).toBe("https://example.test/api/auth/sign-in/email");
-  expect(input.method).toBe("POST");
-  const sent = input.headers;
+  const [input, options] = request.mock.calls[0];
+  expect(String(input)).toEndWith("/api/spaces");
+  expect(options?.method).toBe("POST");
+  const sent = new Headers(options?.headers);
   expect(sent.get("cookie")).toBe("session=test");
   expect(sent.get("origin")).toBe("https://example.test");
   expect(sent.get("x-real-ip")).toBe("192.0.2.1");
@@ -99,11 +76,7 @@ test("malformed success responses never reach the client", async () => {
   const request = spyOn(globalThis, "fetch").mockResolvedValue(
     new Response("broken")
   );
-  await expect(
-    call("auth/sign-in/email", authenticated, {})
-  ).rejects.toMatchObject({ reason: "failure" });
-  request.mockResolvedValue(Response.json({ status: false }));
-  await expect(call("auth/reset-password", reset, {})).rejects.toMatchObject({
+  await expect(call("spaces", identified, {})).rejects.toMatchObject({
     reason: "failure",
   });
   request.mockResolvedValue(Response.json({ code: "malformed" }));
@@ -113,48 +86,40 @@ test("malformed success responses never reach the client", async () => {
   request.mockResolvedValue(
     Response.json({ pages: [{ number: 1, normalized: 42 }], result: null })
   );
-  await expect(call("documents/test/detail", detail)).rejects.toMatchObject({
+  await expect(
+    call("spaces/test/documents/test/detail", detail)
+  ).rejects.toMatchObject({
     reason: "failure",
   });
   request.mockResolvedValue(Response.json([{ status: "deleting" }]));
-  await expect(call("documents", listing)).rejects.toMatchObject({
+  await expect(call("spaces/test/documents", listing)).rejects.toMatchObject({
     reason: "failure",
   });
   request.mockResolvedValue(new Response(null, { status: 204 }));
   await expect(call("spaces", identified, {})).rejects.toMatchObject({
     reason: "failure",
   });
-  request.mockResolvedValue(Response.json({ success: true }));
-  expect((await call("auth/sign-out", signedOut, {})).value.success).toBe(true);
   expect(message(new Error("private"))).toBe(m["errors.failure"]());
 });
 
-test("auth errors, expired sessions, busy documents and non-JSON errors stay distinct", async () => {
+test("expired sessions, busy documents and non-JSON errors stay distinct", async () => {
   const request = spyOn(globalThis, "fetch").mockResolvedValue(
-    Response.json({ code: "USER_ALREADY_EXISTS" }, { status: 422 })
+    new Response(null, { status: 401 })
   );
-  await expect(
-    call("auth/sign-up/email", authenticated, {})
-  ).rejects.toMatchObject({ reason: "accountExists" });
-  request.mockResolvedValue(new Response("invalid", { status: 401 }));
-  await expect(
-    call("auth/sign-in/email", authenticated, {})
-  ).rejects.toMatchObject({ reason: "invalidLogin" });
-  request.mockResolvedValue(new Response(null, { status: 401 }));
   await expect(call("spaces", identified, {})).rejects.toMatchObject({
     reason: "expired",
   });
   request.mockResolvedValue(Response.json({ error: "busy" }, { status: 409 }));
   await expect(
-    call("documents/test/delete", identified, {})
+    call("spaces/test/documents/test/delete", identified, {})
   ).rejects.toMatchObject({ reason: "documentBusy" });
   expect(() => unwrap({ ok: false, reason: "documentBusy" })).toThrow(
     m["errors.documentBusy"]()
   );
   request.mockResolvedValue(new Response("unavailable", { status: 503 }));
-  await expect(
-    call("auth/sign-in/email", authenticated, {})
-  ).rejects.toMatchObject({ reason: "serviceUnavailable" });
+  await expect(call("spaces", identified, {})).rejects.toMatchObject({
+    reason: "serviceUnavailable",
+  });
 });
 
 test("upload responses require a valid document ID", async () => {
@@ -163,11 +128,15 @@ test("upload responses require a valid document ID", async () => {
   const request = spyOn(globalThis, "fetch").mockResolvedValue(
     Response.json({ id: "malformed" })
   );
-  await expect(call("documents", identified, body)).rejects.toMatchObject({
+  await expect(
+    call("spaces/test/documents", identified, body)
+  ).rejects.toMatchObject({
     reason: "failure",
   });
   const id = crypto.randomUUID();
   request.mockResolvedValue(Response.json({ id }, { status: 202 }));
-  expect((await call("documents", identified, body)).value).toEqual({ id });
+  expect((await call("spaces/test/documents", identified, body)).value).toEqual(
+    { id }
+  );
   expect(request.mock.calls[0][1]?.body).toBe(body);
 });

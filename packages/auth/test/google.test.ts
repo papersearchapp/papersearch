@@ -17,33 +17,14 @@ function startGoogle(credentials: Record<string, string>, resumeMfa = false) {
         rateLimit: { enabled: false },
       });
       const signIn = spyOn(api, "signInSocial");
-      const now = new Date();
+
       const result = yield* loginUserGoogle(
-        resumeMfa ? new Headers() : undefined
+        resumeMfa
+          ? { user: { id: "person" }, session: { id: "session" } }
+          : undefined
       ).pipe(
         Effect.provideService(Identity, {
           ...identity,
-          session: () =>
-            Effect.succeed({
-              user: {
-                id: "person",
-                name: "Person",
-                email: "person@example.org",
-                emailVerified: true,
-                image: null,
-                twoFactorEnabled: false,
-                createdAt: now,
-                updatedAt: now,
-              },
-              session: {
-                id: "session",
-                userId: "person",
-                createdAt: now,
-                updatedAt: now,
-                expiresAt: new Date(Date.now() + 60_000),
-                token: "test",
-              },
-            }),
           auth: { ...identity.auth, api },
         })
       );

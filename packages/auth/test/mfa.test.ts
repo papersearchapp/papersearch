@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { createHmac } from "node:crypto";
 import { SmtpTransportLive } from "@papersearch/mail";
 import { betterAuth } from "better-auth";
@@ -65,6 +65,18 @@ test.skipIf(!url)(
     };
     const program = Effect.gen(function* () {
       const identity = yield* Identity;
+      const activeSession = Effect.fn("Test.activeSession")(function* (
+        request: Headers
+      ) {
+        const active = yield* identity.lookupSession(request);
+
+        if (!active.session) {
+          throw new Error("Expected an active session");
+        }
+
+        return active;
+      });
+
       const registration = yield* registerUserEmailPassword({
         ...credentials,
         name: "Test",
@@ -72,18 +84,20 @@ test.skipIf(!url)(
       expect(registration.status).toBe("mfa_setup_required");
       const headers = cookies(registration.headers);
       const setup = yield* setupUserMfa({
+        ...(yield* activeSession(headers)),
         headers,
         password: credentials.password,
       });
-      expect((yield* identity.session(headers)).user?.twoFactorEnabled).toBe(
-        false
-      );
+      expect(
+        (yield* identity.lookupSession(headers)).user?.twoFactorEnabled
+      ).toBe(false);
       const verified = yield* verifyUserMfaCode({
+        active: yield* activeSession(headers),
         headers,
         code: authenticatorCode(setup.totpURI),
       });
       expect(
-        (yield* identity.session(cookies(verified.headers))).user
+        (yield* identity.lookupSession(cookies(verified.headers))).user
           ?.twoFactorEnabled
       ).toBe(true);
 
@@ -91,39 +105,60 @@ test.skipIf(!url)(
       expect(challenge.status).toBe("mfa_required");
       const backup = { method: "backup", code: setup.backupCodes[0] } as const;
       const recovered = yield* verifyUserMfaCode({
+        active: { user: null, session: null },
         ...backup,
         headers: cookies(challenge.headers),
       });
       expect(
-        (yield* identity.session(cookies(recovered.headers))).user?.email
+        (yield* identity.lookupSession(cookies(recovered.headers))).user?.email
       ).toBe(credentials.email);
 
       const next = yield* loginUserEmailPassword(credentials);
       const failure = yield* Effect.flip(
-        verifyUserMfaCode({ ...backup, headers: cookies(next.headers) })
+        verifyUserMfaCode({
+          active: { user: null, session: null },
+          ...backup,
+          headers: cookies(next.headers),
+        })
       );
       expect(failure._tag).toBe("InvalidMfaCode");
 
       const signedIn = yield* verifyUserMfaCode({
+        active: { user: null, session: null },
         headers: cookies(next.headers),
         code: authenticatorCode(setup.totpURI),
       });
       expect(
-        (yield* identity.session(cookies(signedIn.headers))).user?.email
+        (yield* identity.lookupSession(cookies(signedIn.headers))).user?.email
       ).toBe(credentials.email);
 
       const account = {
+        ...(yield* activeSession(cookies(signedIn.headers))),
+        code: authenticatorCode(setup.totpURI),
         headers: cookies(signedIn.headers),
         password: credentials.password,
       };
       const denied = yield* Effect.flip(disableUserMfa(account));
       expect(denied._tag).toBe("MfaRequired");
 
+      const missing = yield* Effect.flip(
+        regenerateUserMfaBackupCodes({ ...account, code: undefined })
+      );
+      expect(missing._tag).toBe("ExistingFactorRequired");
+      const stale = {
+        ...account,
+        session: { ...account.session, createdAt: new Date(0) },
+      };
+
+      expect(
+        (yield* Effect.flip(regenerateUserMfaBackupCodes(stale)))._tag
+      ).toBe("SessionAgeError");
       const rotated = yield* regenerateUserMfaBackupCodes(account);
       const login = yield* loginUserEmailPassword(credentials);
       const challengeHeaders = cookies(login.headers);
       const expired = yield* Effect.flip(
         verifyUserMfaCode({
+          active: { user: null, session: null },
           method: "backup",
           headers: challengeHeaders,
           code: setup.backupCodes[1],
@@ -131,6 +166,7 @@ test.skipIf(!url)(
       );
       expect(expired._tag).toBe("InvalidMfaCode");
       const replacement = yield* verifyUserMfaCode({
+        active: { user: null, session: null },
         method: "backup",
         headers: challengeHeaders,
         code: rotated.backupCodes[0],
@@ -138,7 +174,12 @@ test.skipIf(!url)(
 
       const current = cookies(replacement.headers);
       yield* Effect.gen(function* () {
-        const wrong = { headers: current, password: crypto.randomUUID() };
+        const wrong = {
+          ...(yield* activeSession(current)),
+          code: authenticatorCode(setup.totpURI),
+          headers: current,
+          password: crypto.randomUUID(),
+        };
         expect((yield* Effect.flip(disableUserMfa(wrong)))._tag).toBe(
           "InvalidCredentials"
         );
@@ -146,11 +187,13 @@ test.skipIf(!url)(
           (yield* Effect.flip(regenerateUserMfaBackupCodes(wrong)))._tag
         ).toBe("InvalidCredentials");
         const disabled = yield* disableUserMfa({
+          ...(yield* activeSession(current)),
           headers: current,
+          code: authenticatorCode(setup.totpURI),
           password: credentials.password,
         });
         expect(
-          (yield* identity.session(cookies(disabled.headers))).user
+          (yield* identity.lookupSession(cookies(disabled.headers))).user
             ?.twoFactorEnabled
         ).toBe(false);
         expect((yield* loginUserEmailPassword(credentials)).status).toBe(
@@ -194,6 +237,7 @@ test("Google-only accounts enroll without a password and must finish MFA on retu
   const auth = betterAuth({
     ...options,
     database: undefined,
+    session: { ...options.session, cookieCache: { enabled: false } },
     rateLimit: { enabled: false },
   });
   const context = await auth.$context;
@@ -211,23 +255,73 @@ test("Google-only accounts enroll without a password and must finish MFA on retu
     user,
     data: { ...user, sub: "google-user" },
   });
-  async function google() {
+  async function google(
+    additionalData?: Record<string, string>,
+    original?: Headers
+  ) {
     const start = await auth.api.signInSocial({
-      body: { provider: "google", callbackURL: "/", disableRedirect: true },
+      body: {
+        provider: "google",
+        callbackURL: "/",
+        disableRedirect: true,
+        additionalData,
+        errorCallbackURL: "/auth/login?failed=true",
+      },
       returnHeaders: true,
     });
     const state = new URL(start.response.url ?? "").searchParams.get("state");
+    const callbackHeaders = cookies(start.headers);
+    if (original) {
+      callbackHeaders.set(
+        "cookie",
+        [callbackHeaders.get("cookie"), original.get("cookie")].join("; ")
+      );
+    }
     return auth.handler(
       new Request(
         `${origin}/api/auth/callback/google?code=test&state=${state}`,
-        { headers: cookies(start.headers) }
+        { headers: callbackHeaders }
       )
     );
   }
+  const passwordEmail = "local@example.org";
+  await auth.api.signUpEmail({
+    body: {
+      email: passwordEmail,
+      password: crypto.randomUUID(),
+      name: "Local",
+    },
+  });
+  user.email = passwordEmail;
+  const collision = await google();
+  expect(collision.headers.get("location")).not.toBe("/");
+  expect(
+    await auth.api.getSession({ headers: cookies(collision.headers) })
+  ).toBeNull();
+  user.email = "google@example.org";
   const first = await google();
   expect(first.headers.get("location")).toBe("/");
   const headers = cookies(first.headers);
   expect((await auth.api.getSession({ headers }))?.user.email).toBe(user.email);
+  const active = await auth.api.getSession({ headers });
+  if (!active) {
+    throw new Error("Missing session");
+  }
+  const intent = {
+    purpose: "mfa",
+    expectedUser: active.user.id,
+    originalSession: active.session.id,
+  };
+  const mismatch = await google({ ...intent, expectedUser: "wrong" }, headers);
+  expect(
+    await auth.api.getSession({ headers: cookies(mismatch.headers) })
+  ).toBeNull();
+  expect(mismatch.headers.get("location")).not.toBe("/");
+  const concurrent = cookies((await google(intent, headers)).headers);
+  expect((await auth.api.getSession({ headers: concurrent }))?.user.id).toBe(
+    (await auth.api.getSession({ headers }))?.user.id
+  );
+  expect(await auth.api.getSession({ headers: concurrent })).toBeTruthy();
   const setup = await auth.api.enableTwoFactor({ headers, body: {} });
   if (setup.method !== "totp") {
     throw new Error("Expected TOTP");
@@ -236,6 +330,12 @@ test("Google-only accounts enroll without a password and must finish MFA on retu
     headers,
     body: { code: authenticatorCode(setup.totpURI) },
   });
+  expect(
+    await auth.api.getSession({ headers: new Headers(concurrent) })
+  ).toBeNull();
+  expect(
+    await auth.api.getSession({ headers: new Headers(headers) })
+  ).toBeNull();
   const next = await google();
   expect(next.headers.get("location")).toBe("/auth/mfa/verify");
   expect(next.headers.has("set-auth-token")).toBe(false);
@@ -254,6 +354,20 @@ test("Google-only accounts enroll without a password and must finish MFA on retu
     (await auth.api.generateBackupCodes({ headers: current, body: {} }))
       .backupCodes.length
   ).toBeGreaterThan(0);
+  const revoke = spyOn(
+    context.internalAdapter,
+    "deleteUserSessions"
+  ).mockRejectedValueOnce(new Error("revocation unavailable"));
+  try {
+    await expect(
+      auth.api.disableTwoFactor({ headers: current, body: {} })
+    ).rejects.toThrow();
+    expect(
+      (await auth.api.getSession({ headers: current }))?.user.twoFactorEnabled
+    ).toBe(true);
+  } finally {
+    revoke.mockRestore();
+  }
   const disabled = await auth.api.disableTwoFactor({
     headers: current,
     body: {},
@@ -270,4 +384,11 @@ test("Google-only accounts enroll without a password and must finish MFA on retu
   await expect(
     auth.api.enableTwoFactor({ headers: linked, body: {} })
   ).rejects.toMatchObject({ body: { code: "INVALID_PASSWORD" } });
+});
+
+test("freshness includes the boundary and rejects future timestamps", () => {
+  const now = 1_000_000;
+  expect(isMfaSessionFresh(new Date(now - 600_000), now)).toBe(true);
+  expect(isMfaSessionFresh(new Date(now - 600_001), now)).toBe(false);
+  expect(isMfaSessionFresh(new Date(now + 1), now)).toBe(false);
 });

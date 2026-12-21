@@ -17,7 +17,7 @@ export function GoogleAuth({
     mutationFn: async () => {
       const result = await loginSocial({ data: { resumeMfa } });
       if (!result.ok) {
-        throw new Error(m["auth.unavailable"]());
+        throw new Error("limited" in result ? "limited" : "unavailable");
       }
       return result.value.url;
     },
@@ -41,7 +41,9 @@ export function GoogleAuth({
       </div>
       {(login.isError || (login.isIdle && callbackFailed)) && (
         <p className="text-error-text mt-4" role="alert">
-          {m["auth.unavailable"]()}
+          {login.error?.message === "limited"
+            ? m["errors.tooManyAttempts"]()
+            : m["auth.unavailable"]()}
         </p>
       )}
       {showDivider && (

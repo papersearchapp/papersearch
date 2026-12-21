@@ -5,8 +5,8 @@ import { GoogleAuth } from "@/components/google-auth";
 import { BackupCodes } from "@/components/mfa/backup-codes";
 import { MfaEnrollment } from "@/components/mfa/enrollment";
 import { usePendingEnrollment } from "@/components/mfa/enrollment-context";
-import { signOut } from "@/lib/auth/functions";
 import { loginEmail } from "@/lib/auth/login";
+import { signOut } from "@/lib/auth/logout";
 import { mfaSettings } from "@/lib/auth/mfa/check";
 import { removeMfa } from "@/lib/auth/mfa/remove";
 import { manageMfa } from "@/lib/auth/mfa/setup";
@@ -38,20 +38,21 @@ function Setup() {
   const navigate = Route.useNavigate();
   const handoff = usePendingEnrollment();
 
-  const [result, setResult] = useState<Awaited<ReturnType<typeof manageMfa>>>(
-    () =>
-      fresh &&
-      !enabled &&
-      policy !== "disabled" &&
-      handoff.current?.email === email.toLowerCase()
-        ? handoff.current.enrollment
-        : null
+  const [result, setResult] = useState<Awaited<
+    ReturnType<typeof manageMfa>
+  > | null>(() =>
+    fresh &&
+    !enabled &&
+    policy !== "disabled" &&
+    handoff.current?.email === email.toLowerCase()
+      ? handoff.current.enrollment
+      : null
   );
 
   const enrolling = result?.status === "mfa_verification_required";
   const reauthenticate =
-    !(enrolling || enabled) &&
-    policy !== "disabled" &&
+    !enrolling &&
+    (enabled || policy !== "disabled") &&
     (!fresh || result?.status === "session_too_old");
   const automatic =
     !(enabled || hasPassword || reauthenticate) &&
@@ -67,10 +68,10 @@ function Setup() {
     started.current = true;
     manageMfa({ data: { action: "setup" } })
       .then((response) => {
-        if (response) {
-          setResult(response);
+        if (response.status === "failed") {
+          setError(m[response.reason]());
         } else {
-          setError(m["errors.failure"]());
+          setResult(response);
         }
       })
       .catch(() => setError(m["errors.failure"]()));
@@ -148,11 +149,18 @@ function Setup() {
             setPending(true);
             setError("");
             try {
+              const code = enabled
+                ? String(new FormData(form).get("code"))
+                : undefined;
               const password = hasPassword
                 ? String(new FormData(form).get("password"))
                 : undefined;
               if (reauthenticate && password) {
                 const login = await loginEmail({ data: { email, password } });
+                if ("status" in login && login.status === "mfa_required") {
+                  location.replace("/auth/mfa/verify?resume=true");
+                  return;
+                }
                 if (
                   "error" in login ||
                   (login.status !== "authenticated" &&
@@ -164,17 +172,17 @@ function Setup() {
               }
               const response =
                 action === "disable"
-                  ? await removeMfa({ data: { password } })
-                  : await manageMfa({ data: { action, password } });
+                  ? await removeMfa({ data: { password, code } })
+                  : await manageMfa({ data: { action, password, code } });
               if (response?.status === "mfa_disabled") {
                 location.replace("/");
                 return;
               }
-              if (response) {
-                form.reset();
-                setResult(response);
+              form.reset();
+              if (response.status === "failed") {
+                setError(m[response.reason]());
               } else {
-                setError(m["errors.failure"]());
+                setResult(response);
               }
             } catch {
               setError(m["errors.failure"]());
@@ -183,6 +191,19 @@ function Setup() {
             }
           }}
         >
+          {enabled && !reauthenticate && (
+            <label className="grid gap-2 text-left" htmlFor="management-code">
+              {m["mfa.enter"]()}
+              <AuthInput
+                autoComplete="one-time-code"
+                id="management-code"
+                inputMode="numeric"
+                name="code"
+                pattern="[0-9]{6}"
+                required
+              />
+            </label>
+          )}
           {hasPassword && (
             <div className="grid gap-2 text-left">
               <label className="pl-4 font-normal" htmlFor="password">

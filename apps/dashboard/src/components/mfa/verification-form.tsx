@@ -13,9 +13,11 @@ import { MfaActions } from "./actions";
 
 export function MfaForm({
   login = false,
+  resume = false,
   back,
 }: {
   login?: boolean;
+  resume?: boolean;
   back?: 2;
 }) {
   const [code, setCode] = useState("");
@@ -33,15 +35,18 @@ export function MfaForm({
         setPending(true);
         setError("");
         try {
-          if (
-            await verifyMfa({
-              data: { code: code.trim(), method: backup ? "backup" : "totp" },
-            })
-          ) {
-            location.replace("/");
+          const outcome = await verifyMfa({
+            data: { code: code.trim(), method: backup ? "backup" : "totp" },
+          });
+          if (outcome.status === "authenticated") {
+            location.replace(resume ? "/auth/mfa/setup" : "/");
             return;
           }
-          setError(m["mfa.invalid"]());
+          setError(
+            outcome.status === "failed"
+              ? m[outcome.reason]()
+              : m["mfa.reauthenticate"]()
+          );
           setCode("");
         } catch {
           setError(m["errors.failure"]());

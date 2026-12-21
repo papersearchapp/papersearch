@@ -6,12 +6,30 @@ const googleProvider = Effect.gen(function* () {
   const clientId = yield* Config.String("GOOGLE_CLIENT_ID").pipe(
     Config.withDefault("")
   );
+
   const clientSecret = yield* Config.Redacted("GOOGLE_CLIENT_SECRET").pipe(
     Config.withDefault(Redacted.make(""))
   );
-  return clientId && Redacted.value(clientSecret)
-    ? { clientId, clientSecret }
-    : undefined;
+
+  const complete = Boolean(
+    clientId.trim() && Redacted.value(clientSecret).trim()
+  );
+
+  const enabled = yield* Config.Boolean("SOCIAL_LOGIN").pipe(
+    Config.withDefault(complete)
+  );
+
+  if (!enabled) {
+    return;
+  }
+
+  if (!complete) {
+    return yield* new InvalidConfiguration({
+      message:
+        "SOCIAL_LOGIN requires GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET",
+    });
+  }
+  return { clientId, clientSecret };
 });
 
 export const authSettings = Effect.gen(function* () {
@@ -67,6 +85,9 @@ export const authSettings = Effect.gen(function* () {
         ? ("required" as const)
         : ("optional" as const)
       : ("disabled" as const),
+    trustProxy: yield* Config.Boolean("AUTH_TRUST_PROXY").pipe(
+      Config.withDefault(false)
+    ),
     google: yield* googleProvider,
     requireEmailVerification,
     origin,

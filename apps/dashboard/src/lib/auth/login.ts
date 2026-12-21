@@ -1,30 +1,37 @@
 import { loginUserEmailPassword, loginUserGoogle } from "@papersearch/auth";
 import { createServerFn } from "@tanstack/react-start";
-import {
-  appendResponseHeader,
-  getRequest,
-  setResponseHeader,
-} from "@tanstack/react-start/server";
-import { Effect, Schema } from "effect";
-import { credentials } from "@/lib/auth/credentials";
-import { runtime } from "../runtime.server";
+import { getRequest } from "@tanstack/react-start/server";
+import { Effect } from "effect";
+import { z } from "zod";
+import { rateLimitMiddleware } from "@/lib/middleware";
+import { forwardCookies, requireSession, runtime } from "../runtime.server";
+
+export const credentials = z.object({
+  email: z
+    .string()
+    .trim()
+    .max(254)
+    .regex(/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/u),
+  password: z.string().min(12).max(128),
+});
 
 export const loginEmail = createServerFn({
   method: "POST",
 })
+  .middleware([rateLimitMiddleware("login")])
   .validator(credentials)
-  .handler(({ data: { email, password } }) =>
+  .handler(({ context, data: { email, password } }) =>
     runtime.runPromise(
       Effect.gen(function* () {
+        yield* context.rateLimit;
+
         const { headers, status } = yield* loginUserEmailPassword({
           email,
           password,
           remember: true,
         });
 
-        for (const cookie of headers.getSetCookie()) {
-          appendResponseHeader("Set-Cookie", cookie);
-        }
+        forwardCookies(headers.getSetCookie());
 
         return {
           status,
@@ -34,37 +41,46 @@ export const loginEmail = createServerFn({
         Effect.catchTags({
           UserNotVerified: () =>
             Effect.succeed({ status: "email_verification_required" as const }),
+          AuthenticationRateLimited: () =>
+            Effect.succeed({ error: "tooManyAttempts" as const }),
+          AuthenticationUnavailable: () =>
+            Effect.succeed({ error: "serviceUnavailable" as const }),
           InvalidCredentials: () =>
             Effect.succeed({
-              error: "Invalid email or password",
+              error: "invalidLogin" as const,
             }),
         })
-      )
+      ),
+      { signal: getRequest().signal }
     )
   );
 
 export const loginSocial = createServerFn({ method: "POST" })
-  .validator(
-    Schema.toStandardSchemaV1(Schema.Struct({ resumeMfa: Schema.Boolean }))
-  )
-  .handler(({ data }) =>
+  .middleware([rateLimitMiddleware("google")])
+  .validator(z.object({ resumeMfa: z.boolean() }))
+  .handler(({ context, data }) =>
     runtime.runPromise(
       Effect.gen(function* () {
-        setResponseHeader("Cache-Control", "private, no-store");
-        const { headers, url } = yield* loginUserGoogle(
-          data.resumeMfa ? getRequest().headers : undefined
-        );
+        yield* context.rateLimit;
 
-        for (const cookie of headers.getSetCookie()) {
-          appendResponseHeader("Set-Cookie", cookie);
-        }
+        const original = data.resumeMfa
+          ? yield* requireSession(getRequest().headers, "verified")
+          : undefined;
+
+        const { headers, url } = yield* loginUserGoogle(original);
+
+        forwardCookies(headers.getSetCookie());
 
         return { ok: true as const, value: { url } };
       }).pipe(
-        Effect.catchTags({
-          GoogleLoginDisabled: () => Effect.succeed({ ok: false as const }),
-          GoogleLoginFailed: () => Effect.succeed({ ok: false as const }),
-        })
-      )
+        Effect.catch((error) =>
+          Effect.succeed(
+            error._tag === "AuthenticationRateLimited"
+              ? ({ ok: false, limited: true } as const)
+              : ({ ok: false } as const)
+          )
+        )
+      ),
+      { signal: getRequest().signal }
     )
   );

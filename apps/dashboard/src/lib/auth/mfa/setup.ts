@@ -1,40 +1,36 @@
-import {
-  Identity,
-  regenerateUserMfaBackupCodes,
-  setupUserMfa,
-} from "@papersearch/auth";
+import { regenerateUserMfaBackupCodes, setupUserMfa } from "@papersearch/auth";
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
+import { getRequest } from "@tanstack/react-start/server";
 import { Effect } from "effect";
-import z from "zod";
-import { runtime } from "../../runtime.server";
-import { forwardCookies } from "./cookies.server";
+import { z } from "zod";
+import { rateLimitMiddleware, verifiedMiddleware } from "@/lib/middleware";
+import { forwardCookies, runtime } from "../../runtime.server";
 
 export const manageMfa = createServerFn({ method: "POST" })
+  .middleware([verifiedMiddleware, rateLimitMiddleware("manageMfa")])
   .validator(
     z.object({
-      password: z.string().min(1).optional(),
+      password: z.string().min(1).max(128).optional(),
+      code: z
+        .string()
+        .regex(/^\d{6}$/u)
+        .optional(),
       action: z.enum(["setup", "regenerate"]),
     })
   )
-  .handler(({ data }) => {
-    setResponseHeader("Cache-Control", "private, no-store");
-
+  .handler(({ context, data }) => {
     const request = getRequest();
 
     return runtime.runPromise(
       Effect.gen(function* () {
-        const identity = yield* Identity;
-        const { user } = yield* identity.session(request.headers);
+        yield* context.rateLimit;
 
-        if (
-          !user ||
-          (identity.requireEmailVerification && !user.emailVerified)
-        ) {
-          return null;
-        }
-
-        const input = { headers: request.headers, password: data.password };
+        const input = {
+          ...data,
+          headers: request.headers,
+          user: context.user,
+          session: context.session,
+        };
 
         const operation = {
           setup: setupUserMfa,
@@ -43,14 +39,37 @@ export const manageMfa = createServerFn({ method: "POST" })
 
         const { headers, ...result } = yield* operation(input);
 
-        forwardCookies(headers);
+        forwardCookies(headers.getSetCookie());
 
         return result;
       }).pipe(
-        Effect.catchTag("SessionAgeError", () =>
-          Effect.succeed({ status: "session_too_old" as const })
-        ),
-        Effect.orElseSucceed(() => null)
+        Effect.match({
+          onSuccess: (value) => value,
+          onFailure: (error) => {
+            switch (error._tag) {
+              case "SessionAgeError":
+                return { status: "session_too_old" } as const;
+              case "AuthenticationRateLimited":
+                return {
+                  status: "failed",
+                  reason: "errors.tooManyAttempts",
+                } as const;
+              case "InvalidCredentials":
+                return {
+                  status: "failed",
+                  reason: "errors.invalidLogin",
+                } as const;
+              case "ExistingFactorRequired":
+              case "InvalidMfaCode":
+                return { status: "failed", reason: "mfa.invalid" } as const;
+              default:
+                return {
+                  status: "failed",
+                  reason: "errors.serviceUnavailable",
+                } as const;
+            }
+          },
+        })
       ),
       { signal: request.signal }
     );

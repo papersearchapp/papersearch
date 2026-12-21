@@ -1,13 +1,14 @@
 import { Effect } from "effect";
+import { audit } from "../../audit";
 import { MfaRequired } from "../../error";
 import { Identity } from "../../identity";
 import type { MfaCredentials } from "./management";
-import { mfaManagementError } from "./management";
+import { mfaManagementError, requireMfaManagement } from "./management";
 
-export const disableUserMfa = Effect.fn("Auth/DisableUserMfa")(function* ({
-  headers,
-  password,
-}: MfaCredentials) {
+export const disableUserMfa = Effect.fn("Auth/DisableUserMfa")(function* (
+  input: MfaCredentials
+) {
+  const { headers, password } = input;
   const identity = yield* Identity;
   const { mfa } = identity;
 
@@ -16,6 +17,7 @@ export const disableUserMfa = Effect.fn("Auth/DisableUserMfa")(function* ({
     return yield* Effect.fail(new MfaRequired());
   }
 
+  yield* requireMfaManagement(input, "disable");
   const result = yield* Effect.tryPromise({
     try: () =>
       identity.auth.api.disableTwoFactor({
@@ -27,5 +29,6 @@ export const disableUserMfa = Effect.fn("Auth/DisableUserMfa")(function* ({
   });
 
   // Better Auth replaces the session when removing the second factor.
+  yield* audit("mfa_disable");
   return { status: "mfa_disabled", headers: result.headers } as const;
 });

@@ -82,6 +82,7 @@ test("only reviewed fields reach OTLP, including failures, logs and metrics", as
       httpRequest("Api.request", "GET", "/api/home", async () => {
         await runtime.runPromise(
           Effect.gen(function* () {
+            yield* Effect.logInfo("auth.login_failed");
             yield* Effect.logError(marker);
             yield* Effect.logWarning(
               "Job rejected",
@@ -122,6 +123,7 @@ test("only reviewed fields reach OTLP, including failures, logs and metrics", as
   const traces = payloads.get("/v1/traces") ?? "";
   expect(logs).toContain("Request failed");
   expect(logs).toContain("Job rejected");
+  expect(logs).toContain("auth.login_failed");
   expect(traces).toContain("Storage.get");
   expect(traces).toContain("/api/home");
   expect(traces).toContain("http.response.status_code");

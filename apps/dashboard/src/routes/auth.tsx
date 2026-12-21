@@ -18,7 +18,10 @@ import { setLocale } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 import { getLocale, locales } from "@/paraglide/runtime";
 
-export const Route = createFileRoute("/auth")({ component: AuthLayout });
+export const Route = createFileRoute("/auth")({
+  headers: () => ({ "Cache-Control": "private, no-store" }),
+  component: AuthLayout,
+});
 
 const languageNames = {
   en: "English",

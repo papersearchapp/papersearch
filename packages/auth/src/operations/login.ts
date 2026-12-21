@@ -1,7 +1,13 @@
 import { APIError } from "better-auth/api";
 import { Effect } from "effect";
-import { InvalidCredentials, UserNotVerified } from "../error";
+import { audit } from "../audit";
+import {
+  AuthenticationUnavailable,
+  InvalidCredentials,
+  UserNotVerified,
+} from "../error";
 import { Identity } from "../identity";
+import { requiresEnrollment } from "../policy";
 
 export const loginUserEmailPassword = Effect.fn("Auth/LoginUserEmailPassword")(
   function* ({
@@ -15,7 +21,6 @@ export const loginUserEmailPassword = Effect.fn("Auth/LoginUserEmailPassword")(
   }) {
     const identity = yield* Identity;
     const { mfa } = identity;
-    // TODO: add custom ratelimiting, audit, telementry and analytics
 
     const { headers, response } = yield* Effect.tryPromise({
       try: () =>
@@ -27,13 +32,16 @@ export const loginUserEmailPassword = Effect.fn("Auth/LoginUserEmailPassword")(
           },
           returnHeaders: true,
         }),
-      catch: (error) =>
-        identity.requireEmailVerification &&
-        error instanceof APIError &&
-        error.body?.code === "EMAIL_NOT_VERIFIED"
+      catch: (error) => {
+        if (!(error instanceof APIError) || error.statusCode >= 500) {
+          return new AuthenticationUnavailable();
+        }
+        return identity.requireEmailVerification &&
+          error.body?.code === "EMAIL_NOT_VERIFIED"
           ? new UserNotVerified()
-          : new InvalidCredentials(),
-    });
+          : new InvalidCredentials();
+      },
+    }).pipe(Effect.tapError(() => audit("login_failed")));
 
     if ("twoFactorRedirect" in response && response.twoFactorRedirect) {
       return {
@@ -42,11 +50,8 @@ export const loginUserEmailPassword = Effect.fn("Auth/LoginUserEmailPassword")(
       } as const;
     }
 
-    if (
-      mfa === "required" &&
-      "user" in response &&
-      !response.user.twoFactorEnabled
-    ) {
+    yield* audit("login_success");
+    if ("user" in response && requiresEnrollment(response.user, mfa)) {
       return {
         status: "mfa_setup_required",
         headers,

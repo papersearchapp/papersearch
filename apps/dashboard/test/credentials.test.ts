@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { credentials } from "@/lib/auth/credentials";
+import { credentials } from "@/lib/auth/login";
 
 test("login trims the address and preserves password whitespace", () => {
   const password = " 0123456789 ";

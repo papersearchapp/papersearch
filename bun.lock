@@ -48,6 +48,7 @@
         "@papersearch/auth": "workspace:*",
         "@papersearch/contracts": "workspace:*",
         "@papersearch/mail": "workspace:*",
+        "@papersearch/ratelimit": "workspace:*",
         "@papersearch/telemetry": "workspace:*",
         "@papersearch/ui": "workspace:*",
         "@tabler/icons-react": "^3.58.0",
@@ -166,16 +167,16 @@
         "@papersearch/db": "workspace:*",
         "@papersearch/emails": "workspace:*",
         "@papersearch/mail": "workspace:*",
-        "better-auth": "latest",
+        "better-auth": "1.7.30",
         "effect": "4.2.1",
       },
     },
     "packages/bullmq": {
       "name": "@papersearch/bullmq",
       "dependencies": {
+        "@papersearch/redis": "workspace:*",
         "bullmq": "latest",
         "effect": "4.2.1",
-        "ioredis": "^6.1.1",
       },
     },
     "packages/contracts": {
@@ -226,6 +227,20 @@
         "@papersearch/db": "workspace:*",
         "@papersearch/storage": "workspace:*",
         "effect": "4.2.1",
+      },
+    },
+    "packages/ratelimit": {
+      "name": "@papersearch/ratelimit",
+      "dependencies": {
+        "@papersearch/redis": "workspace:*",
+        "effect": "4.2.1",
+      },
+    },
+    "packages/redis": {
+      "name": "@papersearch/redis",
+      "dependencies": {
+        "effect": "4.2.1",
+        "ioredis": "^6.2.0",
       },
     },
     "packages/storage": {
@@ -1107,6 +1122,10 @@
     "@papersearch/mobile": ["@papersearch/mobile@workspace:apps/mobile"],
 
     "@papersearch/queue": ["@papersearch/queue@workspace:packages/queue"],
+
+    "@papersearch/ratelimit": ["@papersearch/ratelimit@workspace:packages/ratelimit"],
+
+    "@papersearch/redis": ["@papersearch/redis@workspace:packages/redis"],
 
     "@papersearch/storage": ["@papersearch/storage@workspace:packages/storage"],
 
@@ -2158,7 +2177,7 @@
 
     "invariant": ["invariant@2.2.4", "", { "dependencies": { "loose-envify": "^1.0.0" } }, "sha512-phJfQVBuaJM5raOpJjSfkiD6BpbCE4Ns//LaXl6wGYtUBY83nWS6Rf9tXm2e8VaK60JEjYldbPif/A2B1C2gNA=="],
 
-    "ioredis": ["ioredis@6.1.1", "", { "dependencies": { "@ioredis/commands": "2.4.0", "debug": "4.4.3", "denque": "2.1.0", "redis-errors": "1.2.0", "standard-as-callback": "2.1.0" } }, "sha512-aLLXoW/hhTysX3B2DFhVRZSaJ2J58xWDh7Z96Eyvph8sYQI7TBTzQ2emR7dqdHO+2+JpfVJut5zaXHYFJQRhVQ=="],
+    "ioredis": ["ioredis@6.2.0", "", { "dependencies": { "@ioredis/commands": "2.4.0", "debug": "4.4.3", "denque": "2.1.0", "redis-errors": "1.2.0", "standard-as-callback": "2.1.0" } }, "sha512-83CkI1bvtxX/Cw02kXUpLe4vrc5UX1N4q3iQawwXTiM2/+G0zSzkvUrTxn8fW4dCuWe5yDOd/HoYfmGLtk4Nfg=="],
 
     "ip-address": ["ip-address@10.7.7", "", {}, "sha512-He15rAs4jip5AEAz7XM9L+S6Y8LBMIDj6YewbYuJfmDnOCKWb+3TLOGnHFBTAIW7wpm5ohtZ+Xyo5PEaG+O2vQ=="],
 

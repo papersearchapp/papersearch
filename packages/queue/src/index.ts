@@ -20,7 +20,7 @@ interface Ticket {
 export const jobId = (t: Ticket) => `${t.id}-${t.revision}`;
 
 export const enqueue = Effect.fn("Queue.enqueue")(function* (ticket: Ticket) {
-  const q = yield* Broker;
+  const { queue: q } = yield* Broker;
   yield* Effect.tryPromise({
     try: () =>
       q.add(
@@ -35,7 +35,7 @@ export const enqueue = Effect.fn("Queue.enqueue")(function* (ticket: Ticket) {
 // Postgres is the outbox. Recover dropped publishes and stalled jobs.
 export const reconcile = Effect.gen(function* () {
   const { db } = yield* Database;
-  const q = yield* Broker;
+  const { queue: q } = yield* Broker;
   const pending = yield* databaseQuery(() =>
     db
       .select({ id: documents.id, revision: documents.revision })

@@ -1,4 +1,4 @@
-import { BrokerLive, consume } from "@papersearch/bullmq";
+import { Broker, BrokerLive } from "@papersearch/bullmq";
 import { DatabaseLive } from "@papersearch/db";
 import { StorageLive } from "@papersearch/storage";
 import { telemetry } from "@papersearch/telemetry";
@@ -11,6 +11,7 @@ const worker = Effect.gen(function* () {
   const { concurrency } = yield* Settings;
 
   yield* Effect.forkScoped(recovery);
+  const { consume } = yield* Broker;
   yield* consume(concurrency, processJob);
 
   return yield* Effect.never;

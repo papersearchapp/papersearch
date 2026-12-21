@@ -1,9 +1,9 @@
 import { isMfaSessionFresh } from "@papersearch/auth";
 import { createServerFn } from "@tanstack/react-start";
-import { authMiddleware } from "@/lib/middleware";
+import { verifiedMiddleware } from "@/lib/middleware";
 
 export const checkSessionAgeForMFA = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
+  .middleware([verifiedMiddleware])
   .handler(({ context: { session } }) => {
     if (!isMfaSessionFresh(session.createdAt)) {
       return {

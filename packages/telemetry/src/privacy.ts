@@ -58,6 +58,17 @@ const operations = new Set([
 ]);
 
 export const events = new Set([
+  "auth.reset_delivery_failed",
+  "auth.rate_limited",
+  "auth.login_failed",
+  "auth.login_success",
+  "auth.mfa_setup",
+  "auth.mfa_disable",
+  "auth.mfa_regenerate",
+  "auth.password_reset",
+  "auth.totp_verified",
+  "auth.backup_verified",
+  "auth.sessions_revoked",
   "Request completed",
   "Request rejected",
   "Request failed",

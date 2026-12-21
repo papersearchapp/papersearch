@@ -1,0 +1,15 @@
+{
+  "name": "@papersearch/ratelimit",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "lint": "biome check .",
+    "test": "bun test --pass-with-no-tests",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@papersearch/redis": "workspace:*",
+    "effect": "4.2.1"
+  }
+}

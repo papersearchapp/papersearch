@@ -12,3 +12,7 @@ export type FailureReason =
 export class ApiFailure extends Data.TaggedError("ApiFailure")<{
   reason: FailureReason;
 }> {}
+
+export class AuthenticationRateLimited extends Data.TaggedError(
+  "AuthenticationRateLimited"
+)<{ retryAfter: number }> {}

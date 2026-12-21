@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowRight, CircleAlert, MailCheck } from "lucide-react";
 import { useState } from "react";
-import { requestPasswordReset, resetPassword } from "@/lib/auth/functions";
+import { requestPasswordReset, resetPassword } from "@/lib/auth/recovery";
 import { message, unwrap } from "@/lib/result";
 import { m } from "@/paraglide/messages";
 

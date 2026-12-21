@@ -21,7 +21,7 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { FolderPlus, LogOut, ShieldCheck, Users } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useRef, useState } from "react";
-import { signOut as endSession } from "../lib/auth/functions";
+import { signOut as endSession } from "../lib/auth/logout";
 import { message, unwrap } from "../lib/result";
 import {
   createWorkspace,

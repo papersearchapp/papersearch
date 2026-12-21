@@ -4,9 +4,8 @@ import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { AuthInput } from "@/components/auth-input";
 import { useStartEnrollment } from "@/components/mfa/enrollment-context";
-import { credentials } from "@/lib/auth/credentials";
-import { loginEmail } from "@/lib/auth/login";
-import { recoveryEnabled } from "@/lib/auth/session";
+import { credentials, loginEmail } from "@/lib/auth/login";
+import { recoveryEnabled } from "@/lib/auth/recovery";
 import { m } from "@/paraglide/messages";
 
 export const Route = createFileRoute("/auth/login/email")({
@@ -28,7 +27,7 @@ function EmailLogin() {
       try {
         const result = await loginEmail({ data: value });
         if ("error" in result) {
-          setError(m["errors.invalidLogin"]());
+          setError(m[`errors.${result.error}`]());
         } else if (result.status === "email_verification_required") {
           location.replace("/auth/verify");
         } else if (result.status === "mfa_required") {

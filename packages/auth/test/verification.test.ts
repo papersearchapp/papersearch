@@ -4,10 +4,13 @@ import { SmtpTransport } from "@papersearch/mail";
 import { betterAuth } from "better-auth";
 import { ConfigProvider, Effect } from "effect";
 import {
+  completeReset,
   Identity,
   IdentityLive,
   loginUserEmailPassword,
+  logout,
   registerUserEmailPassword,
+  requestReset,
   verifyUserEmailCode,
 } from "../src";
 
@@ -29,6 +32,44 @@ for (const enabled of [true, false]) {
         expect(registration.status).toBe("registered");
         expect(registration.headers.getSetCookie().length).toBeGreaterThan(0);
         expect(messages).toHaveLength(0);
+        const identity = yield* Identity;
+        const cookies = (responseHeaders: Headers) =>
+          new Headers({
+            cookie: responseHeaders
+              .getSetCookie()
+              .map((value) => value.split(";")[0])
+              .join("; "),
+          });
+        const headers = cookies(registration.headers);
+        const read = () =>
+          Effect.tryPromise(() => identity.auth.api.getSession({ headers }));
+        expect((yield* read())?.user.email).toBe(credentials.email);
+        yield* requestReset("absent@example.org");
+        expect(messages).toHaveLength(0);
+        yield* requestReset(credentials.email);
+        expect(messages).toHaveLength(1);
+        const link =
+          messages[0].html.match(/href="([^"]+reset-password[^"]+)"/u)?.[1] ??
+          "";
+        const resetUrl = new URL(link);
+        expect(resetUrl.origin).toBe(origin);
+        expect(resetUrl.searchParams.get("callbackURL")).toBe(
+          `${origin}/auth/recovery`
+        );
+        const newPassword = crypto.randomUUID();
+        yield* completeReset({
+          token: resetUrl.pathname.split("/").at(-1) ?? "",
+          newPassword,
+        });
+        expect(yield* read()).toBeNull();
+        const login = yield* loginUserEmailPassword({
+          ...credentials,
+          password: newPassword,
+        });
+        const expired = yield* logout(cookies(login.headers));
+        expect(
+          expired.getSetCookie().some((cookie) => cookie.includes("Max-Age=0"))
+        ).toBe(true);
         return;
       }
 
@@ -76,6 +117,10 @@ for (const enabled of [true, false]) {
         const auth = betterAuth({
           ...identity.auth.options,
           database: undefined,
+          session: {
+            ...identity.auth.options.session,
+            cookieCache: { enabled: false },
+          },
           rateLimit: { enabled: false },
         });
         yield* flow.pipe(

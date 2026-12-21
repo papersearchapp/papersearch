@@ -12,7 +12,7 @@
     "@papersearch/db": "workspace:*",
     "@papersearch/emails": "workspace:*",
     "@papersearch/mail": "workspace:*",
-    "better-auth": "latest",
+    "better-auth": "1.7.30",
     "effect": "4.2.1"
   }
 }

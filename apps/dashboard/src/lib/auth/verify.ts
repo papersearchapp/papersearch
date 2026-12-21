@@ -1,28 +1,24 @@
 import { verifyUserEmailCode } from "@papersearch/auth";
 import { createServerFn } from "@tanstack/react-start";
-import { appendResponseHeader } from "@tanstack/react-start/server";
+import { getRequest } from "@tanstack/react-start/server";
 import { Effect } from "effect";
-import z from "zod";
-import { runtime } from "../runtime.server";
+import { z } from "zod";
+import { rateLimitMiddleware } from "@/lib/middleware";
+import { forwardCookies, runtime } from "../runtime.server";
 
 export const verifyEmail = createServerFn({
   method: "POST",
 })
-  .validator(
-    z.object({
-      token: z.string().min(1, "Token is required"),
-    })
-  )
-  .handler(async ({ data: { token } }) =>
+  .middleware([rateLimitMiddleware("verifyEmail")])
+  .validator(z.object({ token: z.string().min(1).max(4096) }))
+  .handler(async ({ context, data }) =>
     runtime.runPromise(
       Effect.gen(function* () {
-        const { headers, status } = yield* verifyUserEmailCode({
-          token,
-        });
+        yield* context.rateLimit;
 
-        for (const cookie of headers.getSetCookie()) {
-          appendResponseHeader("Set-Cookie", cookie);
-        }
+        const { headers, status } = yield* verifyUserEmailCode(data);
+
+        forwardCookies(headers.getSetCookie());
 
         return {
           status,
@@ -30,11 +26,16 @@ export const verifyEmail = createServerFn({
         };
       }).pipe(
         Effect.catchTags({
+          AuthenticationRateLimited: () =>
+            Effect.succeed({ status: "rate_limited", success: false }),
+          AuthenticationUnavailable: () =>
+            Effect.succeed({ status: "server_error", success: false }),
           InvalidEmailCode: () =>
             Effect.succeed({ status: "invalid_code", success: false }),
           EmailVerificationFailed: () =>
             Effect.succeed({ status: "server_error", success: false }),
         })
-      )
+      ),
+      { signal: getRequest().signal }
     )
   );

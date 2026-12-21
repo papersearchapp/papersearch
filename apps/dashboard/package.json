@@ -18,6 +18,7 @@
     "@papersearch/auth": "workspace:*",
     "@papersearch/contracts": "workspace:*",
     "@papersearch/mail": "workspace:*",
+    "@papersearch/ratelimit": "workspace:*",
     "@papersearch/telemetry": "workspace:*",
     "@papersearch/ui": "workspace:*",
     "@tabler/icons-react": "^3.58.0",

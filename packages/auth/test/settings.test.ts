@@ -48,3 +48,35 @@ test("verification requires a configured sender and SMTP relay", () => {
     ).requireEmailVerification
   ).toBe(true);
 });
+
+test("social login honors explicit configuration and preserves credentials-only deployments", () => {
+  const base = {
+    PUBLIC_URL: "https://example.org",
+    AUTH_SECRET: "x".repeat(32),
+  };
+  const complete = {
+    GOOGLE_CLIENT_ID: "client",
+    GOOGLE_CLIENT_SECRET: "secret",
+  };
+  const cases: Record<string, string>[] = [
+    {},
+    { GOOGLE_CLIENT_ID: "client" },
+    { GOOGLE_CLIENT_SECRET: "secret" },
+    complete,
+  ];
+  for (const credentials of cases) {
+    expect(
+      Effect.runSync(
+        settings({ ...base, ...credentials, SOCIAL_LOGIN: "false" })
+      ).google
+    ).toBeUndefined();
+    expect(
+      Effect.runSyncExit(
+        settings({ ...base, ...credentials, SOCIAL_LOGIN: "true" })
+      )._tag
+    ).toBe(credentials === complete ? "Success" : "Failure");
+    expect(
+      Boolean(Effect.runSync(settings({ ...base, ...credentials })).google)
+    ).toBe(credentials === complete);
+  }
+});

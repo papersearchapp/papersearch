@@ -1,5 +1,13 @@
-import { IdentityLive } from "@papersearch/auth";
+import {
+  Identity,
+  IdentityLive,
+  InvalidCredentials,
+  identityFailure,
+  MfaRequired,
+  requiresEnrollment,
+} from "@papersearch/auth";
 import { SmtpTransportLive } from "@papersearch/mail";
+import { RateLimitLive } from "@papersearch/ratelimit";
 import { telemetry, withinRequest } from "@papersearch/telemetry";
 import {
   appendResponseHeader,
@@ -8,20 +16,50 @@ import {
 } from "@tanstack/react-start/server";
 import type { Schema } from "effect";
 import { Effect, Layer, ManagedRuntime } from "effect";
-import type { Body } from "./api.server";
+import type { Body, WorkspacePath } from "./api.server";
 import { DashboardApi, DashboardApiLive } from "./api.server";
-import { handleAuth } from "./auth/handler.server";
 import type { ApiResult } from "./result";
 
 export const runtime = ManagedRuntime.make(
-  Layer.merge(IdentityLive, DashboardApiLive).pipe(
+  Layer.mergeAll(IdentityLive, RateLimitLive).pipe(
     Layer.provideMerge(SmtpTransportLive),
     Layer.provideMerge(telemetry("dashboard"))
   )
 );
 
+export type SessionMode = "workspace" | "verified";
+
+export const requireSession = Effect.fn("Auth/RequireSession")(function* (
+  headers: Headers,
+  mode: SessionMode
+) {
+  const identity = yield* Identity;
+  const { user, session } = yield* identity.lookupSession(headers);
+  const failure = identityFailure(user, identity);
+
+  if (failure) {
+    return yield* failure;
+  }
+
+  if (!(user && session)) {
+    return yield* new InvalidCredentials();
+  }
+
+  if (mode === "workspace" && requiresEnrollment(user, identity.mfa)) {
+    return yield* new MfaRequired();
+  }
+
+  return { user, session };
+});
+
+export function forwardCookies(cookies: string[]) {
+  for (const cookie of cookies) {
+    appendResponseHeader("Set-Cookie", cookie);
+  }
+}
+
 export function callApi<T>(
-  path: string,
+  path: WorkspacePath,
   schema: Schema.Decoder<T>,
   body?: Body
 ): Promise<ApiResult<T>> {
@@ -31,17 +69,17 @@ export function callApi<T>(
     Effect.gen(function* () {
       const api = yield* DashboardApi;
       const { value, cookies } = yield* api(
-        handleAuth,
         request.headers,
         path,
         schema,
         body
       );
-      for (const cookie of cookies) {
-        appendResponseHeader("Set-Cookie", cookie);
-      }
+
+      forwardCookies(cookies);
+
       return value;
     }).pipe(
+      Effect.provide(DashboardApiLive),
       Effect.match({
         onSuccess: (value) => ({ ok: true as const, value }),
         onFailure: ({ reason }) => ({ ok: false, reason }) as const,
