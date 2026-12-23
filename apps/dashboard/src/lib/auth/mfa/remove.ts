@@ -3,8 +3,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { Effect } from "effect";
 import { z } from "zod";
+import { forwardCookies } from "@/lib/auth/cookies.server";
 import { authMiddleware, rateLimitMiddleware } from "@/lib/middleware";
-import { forwardCookies, runtime } from "../../runtime.server";
+import { runtime } from "../../runtime.server";
 
 export const removeMfa = createServerFn({ method: "POST" })
   .middleware([authMiddleware, rateLimitMiddleware("disable")])

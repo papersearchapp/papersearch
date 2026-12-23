@@ -1,4 +1,4 @@
-import { Database } from "@papersearch/db";
+import { Database, schema } from "@papersearch/db";
 import type { EmailProps } from "@papersearch/emails";
 import { renderPasswordReset, renderVerification } from "@papersearch/emails";
 import { SmtpTransport } from "@papersearch/mail";
@@ -9,8 +9,6 @@ import { bearer, twoFactor } from "better-auth/plugins";
 import { Context, Effect, Layer, Redacted } from "effect";
 import { audit } from "./audit";
 import { MailRenderFailed, SessionLookupFailed } from "./error";
-import type { Person } from "./operations/profile";
-import { insertSpace, profile } from "./operations/profile";
 import { identityFailure, requiresEnrollment } from "./policy";
 import { authSettings } from "./settings";
 import { socialMfa } from "./social-mfa";
@@ -48,6 +46,7 @@ export class Identity extends Context.Service<Identity>()(
       const database = yield* Database;
       const env = yield* authSettings;
       const mail = yield* SmtpTransport;
+
       const sendAccountEmail = Effect.fn("Identity.sendAccountEmail")(
         function* (
           to: string,
@@ -66,9 +65,11 @@ export class Identity extends Context.Service<Identity>()(
         issuer: "papersearch",
         allowPasswordless: true,
       });
+
       const runCallback = Effect.runPromiseWith(yield* Effect.context<never>());
+
       const auth = betterAuth({
-        database: drizzleAdapter(database.db, { provider: "pg" }),
+        database: drizzleAdapter(database.db, { provider: "pg", schema }),
         baseURL: env.origin,
         secret: Redacted.value(env.authSecret),
         trustedOrigins: [env.origin],
@@ -82,11 +83,15 @@ export class Identity extends Context.Service<Identity>()(
                 if (ctx?.path !== "/callback/:id") {
                   return;
                 }
+
                 const state = await getOAuthState();
+
                 if (state?.purpose !== "mfa") {
                   return;
                 }
+
                 const original = await getSessionFromCtx(ctx);
+
                 if (
                   !original ||
                   state.originalSession !== original.session.id ||
@@ -110,12 +115,15 @@ export class Identity extends Context.Service<Identity>()(
                     ctx.path === "/two-factor/disable")
                 ) {
                   const active = await getSessionFromCtx(ctx);
+
                   if (!active) {
                     throw new SessionLookupFailed();
                   }
+
                   await ctx.context.internalAdapter.deleteUserSessions(
                     active.user.id
                   );
+
                   await runCallback(audit("sessions_revoked"));
                 }
               },
@@ -203,6 +211,7 @@ export class Identity extends Context.Service<Identity>()(
           ...(result ?? { user: null, session: null }),
         };
       });
+
       return {
         auth,
         origin: env.origin,
@@ -211,12 +220,6 @@ export class Identity extends Context.Service<Identity>()(
         mfa: env.mfa,
         requireEmailVerification: env.requireEmailVerification,
         recovery: env.recovery,
-        createSpace: (person: string, name: string) =>
-          insertSpace(person, name).pipe(
-            Effect.provideService(Database, database)
-          ),
-        profile: (person: Person) =>
-          profile(person).pipe(Effect.provideService(Database, database)),
         loginMethods: Effect.fn("Identity.loginMethods")(function* (
           headers: Headers
         ) {

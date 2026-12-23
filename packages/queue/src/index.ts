@@ -5,8 +5,6 @@ import {
   databaseQuery,
   documents,
   eq,
-  lt,
-  or,
   sql,
 } from "@papersearch/db";
 import { Effect } from "effect";
@@ -37,20 +35,20 @@ export const reconcile = Effect.gen(function* () {
   const { db } = yield* Database;
   const { queue: q } = yield* Broker;
   const pending = yield* databaseQuery(() =>
-    db
-      .select({ id: documents.id, revision: documents.revision })
-      .from(documents)
-      .where(
-        or(
-          eq(documents.status, "queued"),
-          and(
-            eq(documents.status, "running"),
-            lt(documents.touched, new Date(Date.now() - 120_000))
-          )
-        )
-      )
-      .orderBy(documents.touched)
-      .limit(100)
+    db.query.documents.findMany({
+      columns: { id: true, revision: true },
+      where: {
+        OR: [
+          { status: "queued" },
+          {
+            status: "running",
+            touched: { lt: new Date(Date.now() - 120_000) },
+          },
+        ],
+      },
+      orderBy: { touched: "asc" },
+      limit: 100,
+    })
   );
 
   for (const row of pending) {

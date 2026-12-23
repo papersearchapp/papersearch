@@ -1,4 +1,4 @@
-import { Identity, publicOrigin } from "@papersearch/auth";
+import { publicOrigin } from "@papersearch/auth";
 import { httpRequest } from "@papersearch/telemetry";
 import { Effect, Schema } from "effect";
 import { Hono } from "hono";
@@ -22,6 +22,7 @@ import {
   createSpace,
   inviteMember,
   listMembers,
+  workspaceProfile,
 } from "./workspaces";
 
 export { runtime } from "./runtime";
@@ -99,8 +100,8 @@ api.get("/api/home", (c) =>
   respond(
     Effect.gen(function* () {
       const person = yield* account(c.req.raw.headers);
-      const identity = yield* Identity;
-      return Response.json(yield* identity.profile(person));
+
+      return Response.json(yield* workspaceProfile(person));
     })
   )
 );

@@ -1,24 +1,6 @@
-import { Identity } from "@papersearch/auth";
-import { withinRequest } from "@papersearch/telemetry";
 import { ClientOnly, createFileRoute } from "@tanstack/react-router";
-import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
-import { Effect } from "effect";
 import { Workspace } from "../components/workspace";
-import { authMiddleware } from "../lib/middleware";
-import { runtime } from "../lib/runtime.server";
-
-const getProfile = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(({ context: { user } }) =>
-    runtime.runPromise(
-      Effect.gen(function* () {
-        const identity = yield* Identity;
-        return yield* identity.profile(user);
-      }).pipe(withinRequest),
-      { signal: getRequest().signal }
-    )
-  );
+import { getProfile } from "../lib/workspaces/profile";
 
 export const Route = createFileRoute("/_workspace")({
   headers: () => ({ "Cache-Control": "private, no-store" }),

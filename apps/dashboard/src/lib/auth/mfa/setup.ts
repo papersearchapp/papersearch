@@ -3,8 +3,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { Effect } from "effect";
 import { z } from "zod";
+import { forwardCookies } from "@/lib/auth/cookies.server";
 import { rateLimitMiddleware, verifiedMiddleware } from "@/lib/middleware";
-import { forwardCookies, runtime } from "../../runtime.server";
+import { runtime } from "../../runtime.server";
 
 export const manageMfa = createServerFn({ method: "POST" })
   .middleware([verifiedMiddleware, rateLimitMiddleware("manageMfa")])

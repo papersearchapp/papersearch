@@ -11,7 +11,7 @@
     "preview": "email dev --dir src/emails",
     "start": "email start",
     "test": "bun test --pass-with-no-tests",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "effect-tsgo tsc --noEmit"
   },
   "dependencies": {
     "react": "latest",

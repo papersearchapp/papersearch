@@ -23,11 +23,8 @@ import type { CSSProperties } from "react";
 import { useRef, useState } from "react";
 import { signOut as endSession } from "../lib/auth/logout";
 import { message, unwrap } from "../lib/result";
-import {
-  createWorkspace,
-  inviteMember,
-  joinWorkspace,
-} from "../lib/workspaces/functions";
+import { createWorkspace } from "../lib/workspaces/create";
+import { inviteMember, joinWorkspace } from "../lib/workspaces/functions";
 import { workspaceMembers } from "../lib/workspaces/queries";
 import { Library } from "../library/layout";
 import { m } from "../paraglide/messages";

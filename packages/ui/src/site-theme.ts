@@ -1,10 +1,10 @@
 // All sites run this in the head before the first paint. Blume also reads
 // its own localStorage key on every client-side navigation.
-export function siteThemeScript(options?: {
-  site: "docs" | "dashboard";
-  home: string;
-}) {
-  const home = options ? new URL(options.home).hostname : null;
+export function siteThemeScript(
+  options?: { site: "docs"; home: string } | { site: "dashboard" }
+) {
+  const home = options?.site === "docs" ? new URL(options.home).hostname : null;
+
   return String.raw`(() => {
     const home = ${JSON.stringify(home)};
     const isDocs = ${options?.site === "docs"};
@@ -42,10 +42,11 @@ export function siteThemeScript(options?: {
     function save() {
       const domain = home && location.hostname.endsWith("." + home)
         ? home : location.hostname;
+      const scope = ${options?.site === "dashboard"} ? "" : "; Domain=" + domain;
       const secure = location.protocol === "https:" ? "; Secure" : "";
       try {
         document.cookie = "papersearch-theme=" + root.dataset.theme +
-          "; Domain=" + domain + "; Path=/; Max-Age=31536000; SameSite=Lax" + secure;
+          scope + "; Path=/; Max-Age=31536000; SameSite=Lax" + secure;
       } catch {
         // A blocked cookie only prevents persistence.
       }

@@ -2,7 +2,8 @@ import { logout } from "@papersearch/auth";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
 import { Effect } from "effect";
-import { forwardCookies, runtime } from "../runtime.server";
+import { forwardCookies } from "@/lib/auth/cookies.server";
+import { runtime } from "../runtime.server";
 
 // Sign-out must also work during enrollment and limiter outages.
 export const signOut = createServerFn({ method: "POST" }).handler(() => {

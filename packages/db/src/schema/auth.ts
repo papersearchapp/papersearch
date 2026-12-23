@@ -1,4 +1,3 @@
-import { relations } from "drizzle-orm";
 import {
   bigint,
   boolean,
@@ -9,6 +8,7 @@ import {
   timestamp,
   unique,
 } from "drizzle-orm/pg-core";
+import type { SchemaRelations } from "../relations";
 
 const dates = () => ({
   createdAt: timestamp().notNull().defaultNow(),
@@ -97,14 +97,33 @@ export const twoFactor = pgTable(
   (t) => [index().on(t.secret)]
 );
 
-export const sessionRelations = relations(session, ({ one }) => ({
-  user: one(user, { fields: [session.userId], references: [user.id] }),
-}));
-
-export const accountRelations = relations(account, ({ one }) => ({
-  user: one(user, { fields: [account.userId], references: [user.id] }),
-}));
-
-export const twoFactorRelations = relations(twoFactor, ({ one }) => ({
-  user: one(user, { fields: [twoFactor.userId], references: [user.id] }),
-}));
+export const authRelations = (r: SchemaRelations) => ({
+  session: {
+    user: r.one.user({
+      from: r.session.userId,
+      to: r.user.id,
+      optional: false,
+    }),
+  },
+  account: {
+    user: r.one.user({
+      from: r.account.userId,
+      to: r.user.id,
+      optional: false,
+    }),
+  },
+  twoFactor: {
+    user: r.one.user({
+      from: r.twoFactor.userId,
+      to: r.user.id,
+      optional: false,
+    }),
+  },
+  user: {
+    sessions: r.many.session(),
+    accounts: r.many.account(),
+    twoFactor: r.one.twoFactor(),
+    ownedSpaces: r.many.spaces(),
+    memberships: r.many.members(),
+  },
+});

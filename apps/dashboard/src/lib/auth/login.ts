@@ -1,10 +1,17 @@
-import { loginUserEmailPassword, loginUserGoogle } from "@papersearch/auth";
+import {
+  Identity,
+  InvalidCredentials,
+  identityFailure,
+  loginUserEmailPassword,
+  loginUserGoogle,
+} from "@papersearch/auth";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { Effect } from "effect";
 import { z } from "zod";
+import { forwardCookies } from "@/lib/auth/cookies.server";
 import { rateLimitMiddleware } from "@/lib/middleware";
-import { forwardCookies, requireSession, runtime } from "../runtime.server";
+import { runtime } from "../runtime.server";
 
 export const credentials = z.object({
   email: z
@@ -63,9 +70,27 @@ export const loginSocial = createServerFn({ method: "POST" })
       Effect.gen(function* () {
         yield* context.rateLimit;
 
-        const original = data.resumeMfa
-          ? yield* requireSession(getRequest().headers, "verified")
-          : undefined;
+        let original: Parameters<typeof loginUserGoogle>[0];
+
+        if (data.resumeMfa) {
+          const identity = yield* Identity;
+
+          const { user, session } = yield* identity.lookupSession(
+            getRequest().headers
+          );
+
+          const failure = identityFailure(user, identity);
+
+          if (failure) {
+            return yield* failure;
+          }
+
+          if (!(user && session)) {
+            return yield* new InvalidCredentials();
+          }
+
+          original = { user, session };
+        }
 
         const { headers, url } = yield* loginUserGoogle(original);
 

@@ -13,7 +13,6 @@ import { Languages, Settings, SunMoon } from "lucide-react";
 
 import { EnrollmentProvider } from "@/components/mfa/enrollment-context";
 import { applyTheme, useTheme } from "@/components/preferences";
-import { home } from "@/lib/home";
 import { setLocale } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 import { getLocale, locales } from "@/paraglide/runtime";
@@ -34,7 +33,7 @@ function AuthLayout() {
   const theme = useTheme();
   return (
     <>
-      <a className="auth-brand" href={home}>
+      <a className="auth-brand" href="/">
         Papersearch
         <img
           alt=""

@@ -7,15 +7,15 @@
     "lint": "biome check .",
     "studio": "bun run --env-file=../../.env drizzle-kit studio",
     "test": "bun test --pass-with-no-tests",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "effect-tsgo tsc --noEmit"
   },
   "dependencies": {
     "@papersearch/contracts": "workspace:*",
-    "drizzle-orm": "latest",
+    "drizzle-orm": "1.0.0-rc.6",
     "effect": "4.2.1",
     "postgres": "latest"
   },
   "devDependencies": {
-    "drizzle-kit": "latest"
+    "drizzle-kit": "1.0.0-rc.6"
   }
 }

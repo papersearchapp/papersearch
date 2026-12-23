@@ -28,7 +28,8 @@
         "useNamedCaptureGroup": "off",
         "useErrorCause": "off",
         "noDescendingSpecificity": "off",
-        "useFilenamingConvention": "off"
+        "useFilenamingConvention": "off",
+        "noExcessiveClassesPerFile": "off"
       },
       "performance": {
         "noAwaitInLoops": "off",
@@ -55,16 +56,6 @@
           "correctness": {
             "noUnusedImports": "off",
             "noUnusedVariables": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": ["**/src/error.ts"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noExcessiveClassesPerFile": "off"
           }
         }
       }

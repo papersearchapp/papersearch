@@ -1,6 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
 import * as ai from "@papersearch/ai";
-import { chunks, Database, metadata, pages } from "@papersearch/db";
+import { chunks, Database } from "@papersearch/db";
 import { Storage } from "@papersearch/storage";
 import { ConfigProvider, Effect } from "effect";
 import type { Document } from "../src/persistence";
@@ -35,18 +35,11 @@ async function retryEmbeddings(model: "0" | "1", generated: object | null) {
   const deleted: unknown[] = [];
   const db = {
     transaction: (work: (tx: object) => Promise<void>) => work(db),
-    select: () => ({
-      from: (table: unknown) => ({
-        where: () => {
-          if (table === pages) {
-            return { orderBy: () => Promise.resolve([{ layout }]) };
-          }
-          return Promise.resolve(
-            table === metadata ? [{ result: { generated } }] : []
-          );
-        },
-      }),
-    }),
+    query: {
+      pages: { findMany: () => Promise.resolve([{ layout }]) },
+      metadata: { findFirst: () => Promise.resolve({ result: { generated } }) },
+      chunks: { findMany: () => Promise.resolve([]) },
+    },
     update: () => ({
       set: (values: object) => ({
         where: () => ({

@@ -9,7 +9,7 @@
   "scripts": {
     "lint": "biome check .",
     "test": "bun test --pass-with-no-tests",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "effect-tsgo tsc --noEmit"
   },
   "dependencies": {
     "effect": "4.2.1"

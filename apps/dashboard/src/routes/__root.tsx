@@ -7,12 +7,11 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { home } from "../lib/home";
 import { getLocale } from "../paraglide/runtime";
 import "../style.css";
 
 // Run before the first paint, even while the workspace bundle is loading.
-const initializeTheme = siteThemeScript({ site: "dashboard", home });
+const initializeTheme = siteThemeScript({ site: "dashboard" });
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {

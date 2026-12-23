@@ -7,7 +7,7 @@
     "dev": "PUBLIC_URL=https://dashboard.papersearch.localhost PORTLESS_TLD=localhost portless api.papersearch.localhost --app-port 43172 bun --env-file=../../.env --watch src/index.ts",
     "lint": "biome check .",
     "test": "bun test --pass-with-no-tests",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "effect-tsgo tsc --noEmit"
   },
   "dependencies": {
     "@papersearch/ai": "workspace:*",

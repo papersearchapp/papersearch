@@ -4,6 +4,8 @@ import { Data } from "effect";
 export type FailureReason =
   | ReturnType<typeof authFailureReason>
   | "expired"
+  | "workspaceDuplicate"
+  | "workspaceLimit"
   | "duplicate"
   | "documentBusy"
   | "size"

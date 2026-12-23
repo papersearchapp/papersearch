@@ -1,0 +1,193 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bae63984-83cf-4a88-b10e-12dbc4c20b17",
+  "prevIds": [
+    "3be1be8e-7515-4001-aa46-ef004d6cd6bd"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "document_stage"
+      ],
+      "writes": [
+        "s|enum|public.document_stage",
+        "n|enum|public.document_stage",
+        "e|enum|public.document_stage",
+        "n|type|public.document_stage"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "document_status"
+      ],
+      "writes": [
+        "s|enum|public.document_status",
+        "n|enum|public.document_status",
+        "e|enum|public.document_status",
+        "n|type|public.document_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "retry_mode"
+      ],
+      "writes": [
+        "s|enum|public.retry_mode",
+        "n|enum|public.retry_mode",
+        "e|enum|public.retry_mode",
+        "n|type|public.retry_mode"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "documents",
+        "status"
+      ],
+      "writes": [
+        "s|colprop|public.documents.status.type",
+        "s|colprop|public.documents.status.default"
+      ],
+      "reads": [
+        "n|tbl|public.documents",
+        "n|sch|public",
+        "n|col|public.documents.status",
+        "n|enum|public.document_status"
+      ],
+      "sqlHash": "522934df024f2c54"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "documents",
+        "mode"
+      ],
+      "writes": [
+        "s|colprop|public.documents.mode.type",
+        "s|colprop|public.documents.mode.default"
+      ],
+      "reads": [
+        "n|tbl|public.documents",
+        "n|sch|public",
+        "n|col|public.documents.mode",
+        "n|enum|public.retry_mode"
+      ],
+      "sqlHash": "9134f203de88d4a6"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "documents",
+        "stage"
+      ],
+      "writes": [
+        "s|colprop|public.documents.stage.type",
+        "s|colprop|public.documents.stage.default"
+      ],
+      "reads": [
+        "n|tbl|public.documents",
+        "n|sch|public",
+        "n|col|public.documents.stage",
+        "n|enum|public.document_stage"
+      ],
+      "sqlHash": "3c353a361a3f55f8"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "document_stage",
+        "values": [
+          "reading",
+          "indexing",
+          "classifying",
+          "saving"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "document_status",
+        "values": [
+          "uploading",
+          "queued",
+          "running",
+          "ready",
+          "partial",
+          "failed",
+          "deleting"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "retry_mode",
+        "values": [
+          "all",
+          "ocr",
+          "metadata",
+          "embeddings"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"documents\",\"status\"]",
+      "set": {
+        "type": "document_status",
+        "typeSchema": "public"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"documents\",\"mode\"]",
+      "set": {
+        "type": "retry_mode",
+        "typeSchema": "public"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"documents\",\"stage\"]",
+      "set": {
+        "type": "document_stage",
+        "typeSchema": "public"
+      }
+    }
+  ]
+}

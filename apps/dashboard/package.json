@@ -8,7 +8,7 @@
     "i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide",
     "lint": "biome check .",
     "test": "bun run i18n && bun test",
-    "typecheck": "bun run i18n && tsc --noEmit"
+    "typecheck": "bun run i18n && effect-tsgo tsc --noEmit"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -17,6 +17,7 @@
     "@inlang/plugin-message-format": "latest",
     "@papersearch/auth": "workspace:*",
     "@papersearch/contracts": "workspace:*",
+    "@papersearch/db": "workspace:*",
     "@papersearch/mail": "workspace:*",
     "@papersearch/ratelimit": "workspace:*",
     "@papersearch/telemetry": "workspace:*",

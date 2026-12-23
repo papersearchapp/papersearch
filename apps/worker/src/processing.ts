@@ -16,14 +16,12 @@ import {
 import { job } from "@papersearch/contracts";
 import {
   and,
-  chunks,
   Database,
   databaseQuery,
   desc,
   documents,
   eq,
   metadata,
-  pages,
   sql,
 } from "@papersearch/db";
 import { pathFor, Storage } from "@papersearch/storage";
@@ -44,7 +42,10 @@ const readPages = Effect.fn("Job.readPages")(function* (row: Document) {
 
   if (row.version === version && row.mode !== "ocr") {
     const saved = yield* databaseQuery(() =>
-      db.select().from(pages).where(eq(pages.doc, row.id)).orderBy(pages.number)
+      db.query.pages.findMany({
+        where: { doc: row.id },
+        orderBy: { number: "asc" },
+      })
     );
 
     if (saved.length) {
@@ -107,7 +108,7 @@ const resolveEmbeddings = Effect.fn("Job.resolveEmbeddings")(function* (
   const { db } = yield* Database;
   const { config } = yield* Settings;
   const savedChunks = yield* databaseQuery(() =>
-    db.select().from(chunks).where(eq(chunks.doc, row.id))
+    db.query.chunks.findMany({ where: { doc: row.id } })
   );
 
   const previous = yield* Schema.decodeUnknownEffect(Schema.Array(chunk))(
@@ -215,11 +216,11 @@ const processDocument = Effect.fn("Job.processDocument")(function* (
     yield* savePages(row, version, analysis.pages);
   }
 
-  const [existing] = yield* databaseQuery(() =>
-    db
-      .select({ result: metadata.result })
-      .from(metadata)
-      .where(eq(metadata.doc, row.id))
+  const existing = yield* databaseQuery(() =>
+    db.query.metadata.findFirst({
+      columns: { result: true },
+      where: { doc: row.id },
+    })
   );
   const prior = existing?.result;
   const hasGenerated = Boolean(

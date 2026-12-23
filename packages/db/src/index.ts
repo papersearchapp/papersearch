@@ -2,11 +2,12 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { Cause, Context, Effect, Exit, Layer, Redacted } from "effect";
 import postgres from "postgres";
 import { QueryFailed, TransactionFailed } from "./error";
-import * as schema from "./schema";
+import { relations } from "./relations";
 import { databaseUrl } from "./url";
 
-export { and, desc, eq, gt, inArray, lt, or, sql } from "drizzle-orm";
+export { and, desc, eq, gt, inArray, lt, ne, or, sql } from "drizzle-orm";
 export { QueryFailed, TransactionFailed } from "./error";
+export * as schema from "./schema";
 export * from "./schema";
 
 // Driver messages may contain SQL parameters. Keep them out of the error channel.
@@ -28,7 +29,7 @@ export class Database extends Context.Service<Database>()(
         (sql) => Effect.promise(() => sql.end({ timeout: 5 }))
       );
 
-      return { db: drizzle(client, { schema }) };
+      return { db: drizzle({ client, relations }) };
     }),
   }
 ) {

@@ -1,6 +1,11 @@
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
-import { AuthenticationUnavailable, Identity } from "@papersearch/auth";
+import {
+  AuthenticationUnavailable,
+  Identity,
+  identityFailure,
+  requiresEnrollment,
+} from "@papersearch/auth";
 import { RateLimit } from "@papersearch/ratelimit";
 import { redirect } from "@tanstack/react-router";
 import { createMiddleware } from "@tanstack/react-start";
@@ -8,45 +13,60 @@ import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
 import { Effect } from "effect";
 import { z } from "zod";
 import { AuthenticationRateLimited } from "@/error";
-import type { SessionMode } from "./runtime.server";
-import { requireSession, runtime } from "./runtime.server";
-
-async function sessionContext(mode: SessionMode) {
-  const request = getRequest();
-  setResponseHeader("Cache-Control", "private, no-store");
-
-  const result = await runtime.runPromise(
-    requireSession(request.headers, mode).pipe(
-      Effect.match({
-        onFailure: (error) => error._tag,
-        onSuccess: (user) => user,
-      })
-    ),
-    { signal: request.signal }
-  );
-
-  switch (result) {
-    case "InvalidCredentials":
-      throw redirect({ to: "/auth/login", search: { failed: undefined } });
-    case "UserNotVerified":
-      throw redirect({ to: "/auth/verify" });
-    case "MfaRequired":
-      throw redirect({ to: "/auth/mfa/setup" });
-    case "SessionLookupFailed":
-      throw new Response("Session unavailable", { status: 503 });
-    default:
-      return result;
-  }
-}
-
-export const authMiddleware = createMiddleware({ type: "function" }).server(
-  async ({ next }) => next({ context: await sessionContext("workspace") })
-);
+import { runtime } from "./runtime.server";
 
 // Enrollment must be reachable before a required factor has been set up.
 export const verifiedMiddleware = createMiddleware({ type: "function" }).server(
-  async ({ next }) => next({ context: await sessionContext("verified") })
+  async ({ next }) => {
+    const request = getRequest();
+
+    setResponseHeader("Cache-Control", "private, no-store");
+
+    const { identity, result } = await runtime.runPromise(
+      Effect.gen(function* () {
+        const service = yield* Identity;
+        const lookup = yield* Effect.result(
+          service.lookupSession(request.headers)
+        );
+
+        return { identity: service, result: lookup };
+      }),
+      { signal: request.signal }
+    );
+
+    if (result._tag === "Failure") {
+      throw new Response("Session unavailable", { status: 503 });
+    }
+
+    const { user, session } = result.success;
+
+    if (!(user && session)) {
+      throw redirect({ to: "/auth/login", search: { failed: undefined } });
+    }
+
+    if (identityFailure(user, identity)) {
+      throw redirect({ to: "/auth/verify" });
+    }
+
+    return next({
+      context: {
+        user,
+        session,
+        needsEnrollment: requiresEnrollment(user, identity.mfa),
+      },
+    });
+  }
 );
+
+export const authMiddleware = createMiddleware({ type: "function" })
+  .middleware([verifiedMiddleware])
+  .server(({ context, next }) => {
+    if (context.needsEnrollment) {
+      throw redirect({ to: "/auth/mfa/setup" });
+    }
+
+    return next();
+  });
 
 const limits = {
   login: [5, 60],
@@ -59,6 +79,10 @@ const limits = {
   setup: [5, 300],
   disable: [5, 300],
   regenerate: [5, 300],
+
+  // Workspace operations
+  createWorkspace: [5, 60],
+  inviteMember: [10, 60],
 } as const;
 
 const account = z.object({ email: z.string().trim().min(1).max(254) });

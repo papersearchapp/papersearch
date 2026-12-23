@@ -182,6 +182,8 @@
   },
   "errors": {
     "failure": "No se pudo completar la solicitud. Comprueba los datos e inténtalo de nuevo.",
+    "workspaceDuplicate": "Ya tienes un espacio de trabajo con este nombre.",
+    "workspaceLimit": "Has alcanzado el límite de espacios de trabajo que puedes crear.",
     "duplicate": "Ya existe en este espacio de trabajo.",
     "format": "Selecciona un archivo PDF, PNG, JPEG, TIFF, WebP o de texto.",
     "size": "El archivo supera el límite de subida.",

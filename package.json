@@ -7,7 +7,7 @@
   ],
   "scripts": {
     "build": "turbo build",
-    "check": "turbo typecheck lint && tsc --noEmit -p docker && biome check docker/src",
+    "check": "turbo typecheck lint && effect-tsgo tsc --noEmit -p docker && biome check docker/src",
     "dev": "turbo dev --filter=@papersearch/dashboard --filter=@papersearch/api --filter=@papersearch/www --filter=@papersearch/docs --ui=tui",
     "fix": "ultracite fix",
     "infra": "docker compose -f docker-compose.dev.yml -f docker/worker.yml -f docker/dev-ready.yml --profile processing up -d --build",
@@ -22,10 +22,11 @@
   },
   "devDependencies": {
     "@biomejs/biome": "latest",
+    "@effect/tsgo": "^0.79.0",
     "@types/bun": "latest",
     "@types/react": "latest",
     "@types/react-dom": "latest",
-    "drizzle-kit": "latest",
+    "drizzle-kit": "1.0.0-rc.6",
     "portless": "^0.19.0",
     "turbo": "latest",
     "typescript": "latest",

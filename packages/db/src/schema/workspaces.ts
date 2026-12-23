@@ -1,4 +1,3 @@
-import { relations } from "drizzle-orm";
 import {
   index,
   pgTable,
@@ -8,24 +7,29 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { SchemaRelations } from "../relations";
 
-import { account, session, twoFactor, uid, user } from "./auth";
+import { uid } from "./auth";
 export const id = () => uuid().primaryKey().defaultRandom();
 
 export const spaces = pgTable(
   "spaces",
-  { id: id(), owner: uid(), name: text().notNull() },
+  {
+    id: id(),
+    owner: uid(),
+    name: text().notNull(),
+  },
   (t) => [unique().on(t.owner, t.name)]
 );
 
-export const space = () =>
-  uuid()
-    .references(() => spaces.id, { onDelete: "cascade" })
-    .notNull();
-
 export const members = pgTable(
   "members",
-  { space: space(), person: uid() },
+  {
+    space: uuid()
+      .references(() => spaces.id, { onDelete: "cascade" })
+      .notNull(),
+    person: uid(),
+  },
   (t) => [primaryKey({ columns: [t.space, t.person] }), index().on(t.person)]
 );
 
@@ -34,28 +38,42 @@ export const invitations = pgTable(
   {
     id: id(),
     email: text().notNull(),
-    space: space(),
+    space: uuid()
+      .references(() => spaces.id, { onDelete: "cascade" })
+      .notNull(),
     expires: timestamp().notNull(),
   },
   (t) => [unique().on(t.space, t.email)]
 );
 
-export const userRelations = relations(user, ({ many, one }) => ({
-  sessions: many(session),
-  accounts: many(account),
-  twoFactor: one(twoFactor),
-  ownedSpaces: many(spaces),
-  memberships: many(members),
-}));
-
-export const membersRelations = relations(members, ({ one }) => ({
-  workspace: one(spaces, { fields: [members.space], references: [spaces.id] }),
-  user: one(user, { fields: [members.person], references: [user.id] }),
-}));
-
-export const invitationsRelations = relations(invitations, ({ one }) => ({
-  workspace: one(spaces, {
-    fields: [invitations.space],
-    references: [spaces.id],
-  }),
-}));
+export const workspaceRelations = (r: SchemaRelations) => ({
+  members: {
+    workspace: r.one.spaces({
+      from: r.members.space,
+      to: r.spaces.id,
+      optional: false,
+    }),
+    user: r.one.user({
+      from: r.members.person,
+      to: r.user.id,
+      optional: false,
+    }),
+  },
+  invitations: {
+    workspace: r.one.spaces({
+      from: r.invitations.space,
+      to: r.spaces.id,
+      optional: false,
+    }),
+  },
+  spaces: {
+    ownerUser: r.one.user({
+      from: r.spaces.owner,
+      to: r.user.id,
+      optional: false,
+    }),
+    members: r.many.members(),
+    invitations: r.many.invitations(),
+    documents: r.many.documents(),
+  },
+});

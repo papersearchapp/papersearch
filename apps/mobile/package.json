@@ -9,7 +9,7 @@
     "i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy baseLocale --is-server false --disable-async-local-storage --output-structure locale-modules",
     "lint": "biome check .",
     "test": "bun run i18n && bun test --pass-with-no-tests",
-    "typecheck": "bun run i18n && tsc --noEmit"
+    "typecheck": "bun run i18n && effect-tsgo tsc --noEmit"
   },
   "dependencies": {
     "@expo/ui": "~58.1.2",

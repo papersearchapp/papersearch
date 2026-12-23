@@ -10,7 +10,6 @@ import {
   inArray,
   metadata,
   or,
-  pages,
   sql,
 } from "@papersearch/db";
 import { enqueue, purge } from "@papersearch/queue";
@@ -163,9 +162,8 @@ const getDocument = Effect.fn("Document.read")(function* (
     Effect.mapError(() => invalid)
   );
 
-  const match = and(eq(documents.space, space), eq(documents.id, doc));
-  const [row] = yield* databaseQuery(() =>
-    db.select().from(documents).where(match)
+  const row = yield* databaseQuery(() =>
+    db.query.documents.findFirst({ where: { space, id: doc } })
   );
 
   if (!row || row.status === "deleting") {
@@ -250,25 +248,26 @@ export const getDocumentDetails = Effect.fn("Document.detail")(function* (
   key: string
 ) {
   const row = yield* getDocument(grant, key);
-  const scope = and(eq(documents.space, row.space), eq(documents.id, row.id));
   const { db } = yield* Database;
-  const text = yield* databaseQuery(() =>
-    db
-      .select({ number: pages.number, normalized: pages.normalized })
-      .from(pages)
-      .innerJoin(documents, eq(pages.doc, documents.id))
-      .where(scope)
-      .orderBy(pages.number)
-  );
-  const [meta] = yield* databaseQuery(() =>
-    db
-      .select({ result: metadata.result })
-      .from(metadata)
-      .innerJoin(documents, eq(metadata.doc, documents.id))
-      .where(scope)
+
+  const detail = yield* databaseQuery(() =>
+    db.query.documents.findFirst({
+      where: { space: row.space, id: row.id },
+      columns: {},
+      with: {
+        pages: {
+          columns: { number: true, normalized: true },
+          orderBy: { number: "asc" },
+        },
+        metadata: { columns: { result: true } },
+      },
+    })
   );
 
-  return Response.json({ pages: text, result: meta?.result ?? null });
+  return Response.json({
+    pages: detail?.pages ?? [],
+    result: detail?.metadata?.result ?? null,
+  });
 });
 
 export const downloadDocument = Effect.fn("Document.download")(function* (

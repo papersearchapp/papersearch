@@ -1,11 +1,4 @@
-import {
-  and,
-  Database,
-  databaseQuery,
-  documents,
-  eq,
-  lt,
-} from "@papersearch/db";
+import { and, Database, databaseQuery, documents, eq } from "@papersearch/db";
 import { purge, reconcile } from "@papersearch/queue";
 import { pathFor, Storage } from "@papersearch/storage";
 import { Effect, Schedule } from "effect";
@@ -17,10 +10,10 @@ const recover = Effect.gen(function* () {
   yield* reconcile;
 
   const deleting = yield* databaseQuery(() =>
-    db
-      .select({ id: documents.id, space: documents.space })
-      .from(documents)
-      .where(eq(documents.status, "deleting"))
+    db.query.documents.findMany({
+      columns: { id: true, space: true },
+      where: { status: "deleting" },
+    })
   );
 
   for (const row of deleting) {
@@ -30,15 +23,12 @@ const recover = Effect.gen(function* () {
   }
 
   const stale = yield* databaseQuery(() =>
-    db
-      .select()
-      .from(documents)
-      .where(
-        and(
-          eq(documents.status, "uploading"),
-          lt(documents.touched, new Date(Date.now() - 3_600_000))
-        )
-      )
+    db.query.documents.findMany({
+      where: {
+        status: "uploading",
+        touched: { lt: new Date(Date.now() - 3_600_000) },
+      },
+    })
   );
 
   for (const row of stale) {
