@@ -83,6 +83,8 @@ const limits = {
   // Workspace operations
   createWorkspace: [5, 60],
   inviteMember: [10, 60],
+  joinWorkspace: [10, 60],
+  listMembers: [10, 60],
 } as const;
 
 const account = z.object({ email: z.string().trim().min(1).max(254) });

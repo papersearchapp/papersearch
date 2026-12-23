@@ -6,6 +6,7 @@ export type FailureReason =
   | "expired"
   | "workspaceDuplicate"
   | "workspaceLimit"
+  | "inviteOwnerOnly"
   | "duplicate"
   | "documentBusy"
   | "size"
@@ -18,3 +19,5 @@ export class ApiFailure extends Data.TaggedError("ApiFailure")<{
 export class AuthenticationRateLimited extends Data.TaggedError(
   "AuthenticationRateLimited"
 )<{ retryAfter: number }> {}
+
+export class WorkspaceNotFound extends Data.TaggedError("WorkspaceNotFound") {}

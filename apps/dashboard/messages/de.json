@@ -184,6 +184,7 @@
     "failure": "Aktion fehlgeschlagen. Prüfe deine Angaben und versuche es erneut.",
     "workspaceDuplicate": "Du besitzt bereits einen Arbeitsbereich mit diesem Namen.",
     "workspaceLimit": "Du hast das Limit für eigene Arbeitsbereiche erreicht.",
+    "inviteOwnerOnly": "Nur der Eigentümer des Arbeitsbereichs kann Mitglieder einladen.",
     "duplicate": "Bereits in diesem Arbeitsbereich.",
     "format": "Wähle PDF, PNG, JPEG, TIFF, WebP oder Text.",
     "size": "Datei überschreitet das Größenlimit.",

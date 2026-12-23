@@ -28,8 +28,11 @@ export const requestPasswordReset = createServerFn({ method: "POST" })
   )
   .handler(({ data, context }) =>
     runtime.runPromise(
-      context.rateLimit.pipe(
-        Effect.andThen(requestReset(data.email)),
+      Effect.gen(function* () {
+        yield* context.rateLimit;
+
+        yield* requestReset(data.email);
+      }).pipe(
         Effect.match({
           onSuccess: () => ({ ok: true, value: true }) as const,
           onFailure: (error) => {
@@ -55,8 +58,11 @@ export const resetPassword = createServerFn({ method: "POST" })
   )
   .handler(({ data, context }) =>
     runtime.runPromise(
-      context.rateLimit.pipe(
-        Effect.andThen(completeReset(data)),
+      Effect.gen(function* () {
+        yield* context.rateLimit;
+
+        yield* completeReset(data);
+      }).pipe(
         Effect.match({
           onSuccess: () => ({ ok: true, value: true }) as const,
           onFailure: (error) => {

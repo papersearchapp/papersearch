@@ -22,15 +22,16 @@ export const removeMfa = createServerFn({ method: "POST" })
     const request = getRequest();
 
     return runtime.runPromise(
-      context.rateLimit.pipe(
-        Effect.andThen(
-          disableUserMfa({
-            ...data,
-            headers: request.headers,
-            user: context.user,
-            session: context.session,
-          })
-        ),
+      Effect.gen(function* () {
+        yield* context.rateLimit;
+
+        return yield* disableUserMfa({
+          ...data,
+          headers: request.headers,
+          user: context.user,
+          session: context.session,
+        });
+      }).pipe(
         Effect.match({
           onFailure: (error) => {
             switch (error._tag) {

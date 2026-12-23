@@ -17,13 +17,20 @@ export const verifyMfa = createServerFn({ method: "POST" })
   )
   .handler(({ context, data }) => {
     const request = getRequest();
+
     return runtime.runPromise(
-      context.rateLimit.pipe(
-        Effect.andThen(Identity),
-        Effect.flatMap((identity) => identity.lookupSession(request.headers)),
-        Effect.flatMap((active) =>
-          verifyUserMfaCode({ ...data, active, headers: request.headers })
-        ),
+      Effect.gen(function* () {
+        yield* context.rateLimit;
+
+        const identity = yield* Identity;
+        const active = yield* identity.lookupSession(request.headers);
+
+        return yield* verifyUserMfaCode({
+          ...data,
+          active,
+          headers: request.headers,
+        });
+      }).pipe(
         Effect.match({
           onFailure: (error) => {
             switch (error._tag) {

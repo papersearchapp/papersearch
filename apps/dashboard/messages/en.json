@@ -184,6 +184,7 @@
     "failure": "Could not complete the request. Check your details and try again.",
     "workspaceDuplicate": "You already own a workspace with this name.",
     "workspaceLimit": "You’ve reached your workspace creation limit.",
+    "inviteOwnerOnly": "Only the workspace owner can invite members.",
     "duplicate": "Already in this workspace.",
     "format": "Choose a PDF, PNG, JPEG, TIFF, WebP or text file.",
     "size": "File exceeds the upload limit.",

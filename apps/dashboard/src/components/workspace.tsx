@@ -24,7 +24,8 @@ import { useRef, useState } from "react";
 import { signOut as endSession } from "../lib/auth/logout";
 import { message, unwrap } from "../lib/result";
 import { createWorkspace } from "../lib/workspaces/create";
-import { inviteMember, joinWorkspace } from "../lib/workspaces/functions";
+import { joinWorkspace } from "../lib/workspaces/functions";
+import { inviteMemberToWorkspace } from "../lib/workspaces/invite";
 import { workspaceMembers } from "../lib/workspaces/queries";
 import { Library } from "../library/layout";
 import { m } from "../paraglide/messages";
@@ -265,7 +266,7 @@ function Members({ spaceId }: { spaceId: string }) {
   const people = useQuery(workspaceMembers(spaceId));
   const invite = useMutation({
     mutationFn: (email: string) =>
-      inviteMember({ data: { spaceId, email } }).then(unwrap),
+      inviteMemberToWorkspace({ data: { spaceId, email } }).then(unwrap),
   });
 
   return (
