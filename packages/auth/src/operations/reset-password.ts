@@ -1,6 +1,6 @@
 import { APIError } from "better-auth/api";
 import { Effect } from "effect";
-import { audit } from "../audit";
+import { annotateAuth, audit } from "../audit";
 import { AuthenticationUnavailable, InvalidCredentials } from "../error";
 import { Identity } from "../identity";
 
@@ -18,7 +18,7 @@ export const requestReset = Effect.fn("Auth/RequestReset")(function* (
       }),
     catch: () => new AuthenticationUnavailable(),
   });
-});
+}, annotateAuth);
 
 export const completeReset = Effect.fn("Auth/CompleteReset")(function* (body: {
   token: string;
@@ -33,7 +33,7 @@ export const completeReset = Effect.fn("Auth/CompleteReset")(function* (body: {
         : new AuthenticationUnavailable(),
   });
   yield* audit("password_reset");
-});
+}, annotateAuth);
 
 export const logout = Effect.fn("Auth/Logout")(function* (headers: Headers) {
   const { auth } = yield* Identity;
@@ -42,4 +42,4 @@ export const logout = Effect.fn("Auth/Logout")(function* (headers: Headers) {
     catch: () => new AuthenticationUnavailable(),
   });
   return result.headers;
-});
+}, annotateAuth);

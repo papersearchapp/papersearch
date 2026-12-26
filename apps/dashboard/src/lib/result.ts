@@ -6,6 +6,11 @@ export type ApiResult<T> =
 
 export class RequestFailed extends Error {
   constructor(readonly reason: FailureReason) {
+    if (reason === "invalidMfa") {
+      super(m["mfa.invalid"]());
+      return;
+    }
+
     super(
       reason === "expired" ? m["errors.failure"]() : m[`errors.${reason}`]()
     );

@@ -5,6 +5,7 @@ import { Effect } from "effect";
 import { z } from "zod";
 import { forwardCookies } from "@/lib/auth/cookies.server";
 import { authMiddleware, rateLimitMiddleware } from "@/lib/middleware";
+import type { ApiResult } from "@/lib/result";
 import { runtime } from "../../runtime.server";
 
 export const removeMfa = createServerFn({ method: "POST" })
@@ -18,51 +19,52 @@ export const removeMfa = createServerFn({ method: "POST" })
         .optional(),
     })
   )
-  .handler(({ context, data }) => {
-    const request = getRequest();
+  .handler(
+    ({
+      context,
+      data,
+    }): Promise<
+      ApiResult<{ status: "mfa_disabled" } | { status: "session_too_old" }>
+    > => {
+      const request = getRequest();
 
-    return runtime.runPromise(
-      Effect.gen(function* () {
-        yield* context.rateLimit;
+      return runtime.runPromise(
+        Effect.gen(function* () {
+          yield* context.rateLimit;
 
-        return yield* disableUserMfa({
-          ...data,
-          headers: request.headers,
-          user: context.user,
-          session: context.session,
-        });
-      }).pipe(
-        Effect.match({
-          onFailure: (error) => {
-            switch (error._tag) {
-              case "SessionAgeError":
-                return { status: "session_too_old" } as const;
-              case "AuthenticationRateLimited":
-                return {
-                  status: "failed",
-                  reason: "errors.tooManyAttempts",
-                } as const;
-              case "InvalidCredentials":
-                return {
-                  status: "failed",
-                  reason: "errors.invalidLogin",
-                } as const;
-              case "ExistingFactorRequired":
-              case "InvalidMfaCode":
-                return { status: "failed", reason: "mfa.invalid" } as const;
-              default:
-                return {
-                  status: "failed",
-                  reason: "errors.serviceUnavailable",
-                } as const;
-            }
-          },
-          onSuccess: ({ headers, status }) => {
-            forwardCookies(headers.getSetCookie());
-            return { status };
-          },
-        })
-      ),
-      { signal: request.signal }
-    );
-  });
+          return yield* disableUserMfa({
+            ...data,
+            headers: request.headers,
+            user: context.user,
+            session: context.session,
+          });
+        }).pipe(
+          Effect.match({
+            onFailure: (error) => {
+              switch (error._tag) {
+                case "SessionAgeError":
+                  return {
+                    ok: true,
+                    value: { status: "session_too_old" },
+                  } as const;
+                case "AuthenticationRateLimited":
+                  return { ok: false, reason: "tooManyAttempts" } as const;
+                case "InvalidCredentials":
+                  return { ok: false, reason: "invalidLogin" } as const;
+                case "ExistingFactorRequired":
+                case "InvalidMfaCode":
+                  return { ok: false, reason: "invalidMfa" } as const;
+                default:
+                  return { ok: false, reason: "serviceUnavailable" } as const;
+              }
+            },
+            onSuccess: ({ headers, status }) => {
+              forwardCookies(headers.getSetCookie());
+              return { ok: true, value: { status } } as const;
+            },
+          })
+        ),
+        { signal: request.signal }
+      );
+    }
+  );

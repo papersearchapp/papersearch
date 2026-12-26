@@ -6,12 +6,10 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import {
-  deleteDocument,
-  documentDetails as fetchDetails,
-  listDocuments,
-  retryDocument,
-} from "../lib/documents/functions";
+import { deleteDocument } from "../lib/documents/delete";
+import { documentDetails as fetchDetails } from "../lib/documents/details";
+import { listDocuments } from "../lib/documents/list";
+import { retryDocument } from "../lib/documents/retry";
 import { unwrap } from "../lib/result";
 import { pending } from "./status";
 

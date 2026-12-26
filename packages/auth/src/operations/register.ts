@@ -1,5 +1,6 @@
 import { APIError } from "better-auth/api";
 import { Effect } from "effect";
+import { annotateAuth } from "../audit";
 import { AuthenticationUnavailable, InvalidCredentials } from "../error";
 import { Identity } from "../identity";
 import { requiresEnrollment } from "../policy";
@@ -52,4 +53,4 @@ export const registerUserEmailPassword = Effect.fn(
     status: "registered",
     headers,
   } as const;
-});
+}, annotateAuth);

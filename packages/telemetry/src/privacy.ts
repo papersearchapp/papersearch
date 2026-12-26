@@ -4,13 +4,35 @@ import type { ReadableSpan } from "@opentelemetry/sdk-trace";
 
 // Exact names only. In particular, never accept a prefix followed by arbitrary
 // text. Skip per-line, per-token and pairwise AI helpers on large documents.
+const authOperations = new Set([
+  "Auth/CompleteReset",
+  "Auth/DisableUserMfa",
+  "Auth/LoginUserEmailPassword",
+  "Auth/LoginUserGoogle",
+  "Auth/Logout",
+  "Auth/RegenerateUserMfaBackupCodes",
+  "Auth/RegisterUserEmailPassword",
+  "Auth/RequestReset",
+  "Auth/RequireMfaManagement",
+  "Auth/SetupUserMfa",
+  "Auth/VerifyFactor",
+  "Auth/VerifyUserEmailCode",
+  "Auth/VerifyUserMfaCode",
+  "Identity.loginMethods",
+  "Identity.lookupSession",
+  "Identity.sendAccountEmail",
+  "Identity.session",
+  "Password.hash",
+  "Password.verify",
+]);
+
 const operations = new Set([
   "Api.request",
   "Api.origin",
   "Api.json",
   "Dashboard.request",
   "Dashboard.session",
-  "Identity.session",
+  ...authOperations,
   "Account.session",
   "Workspace.home",
   "Workspace.create",
@@ -104,6 +126,42 @@ const routes = new Set([
   ),
 ]);
 
+const authAttributes = {
+  "auth.result": [
+    "authenticated",
+    "registered",
+    "email_verification_required",
+    "mfa_required",
+    "mfa_setup_required",
+    "mfa_verification_required",
+    "verified",
+    "mfa_disabled",
+    "backup_codes_regenerated",
+  ],
+  "auth.purpose": ["login", "mfa", "recovery", "verification"],
+  "auth.session": ["present", "absent", "restricted", "eligible"],
+  "auth.factor": ["backup", "totp"],
+  "auth.action": ["setup", "disable", "regenerate"],
+  "error.type": [
+    "SessionLookupFailed",
+    "InvalidCredentials",
+    "UserNotVerified",
+    "MfaDisabled",
+    "InvalidMfaCode",
+    "MfaFailed",
+    "MfaRequired",
+    "GoogleLoginDisabled",
+    "GoogleLoginFailed",
+    "InvalidEmailCode",
+    "EmailVerificationFailed",
+    "MailRenderFailed",
+    "MailDeliveryFailed",
+    "SessionAgeError",
+    "AuthenticationUnavailable",
+    "ExistingFactorRequired",
+  ],
+};
+
 export function safeAttributes(input: Readonly<Record<string, unknown>>) {
   const attributes: Record<string, string | number> = {};
   const method = input["http.request.method"];
@@ -124,6 +182,7 @@ export function safeAttributes(input: Readonly<Record<string, unknown>>) {
   ) {
     attributes["http.response.status_code"] = status;
   }
+
   return attributes;
 }
 
@@ -143,6 +202,16 @@ export function safeSpan(span: ReadableSpan): ReadableSpan | undefined {
     return;
   }
   const attributes = safeAttributes(span.attributes);
+  if (authOperations.has(span.name)) {
+    for (const [key, allowed] of Object.entries(authAttributes)) {
+      const value = span.attributes[key];
+
+      if (typeof value === "string" && allowed.includes(value)) {
+        attributes[key] = value;
+      }
+    }
+  }
+
   const failed = Number(attributes["http.response.status_code"]) >= 500;
   const context = correlation(span.spanContext());
   return {

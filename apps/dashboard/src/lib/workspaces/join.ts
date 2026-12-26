@@ -8,65 +8,72 @@ import {
   transaction,
 } from "@papersearch/db";
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { Effect } from "effect";
-import z from "zod";
+import { z } from "zod";
 import { WorkspaceNotFound } from "@/error";
+import type { ApiResult } from "@/lib/result";
 import { authMiddleware, rateLimitMiddleware } from "../middleware";
 import { runtime } from "../runtime.server";
 
 export const joinWorkspace = createServerFn({ method: "POST" })
-  .validator(
-    z.object({
-      spaceId: z.uuid(),
-    })
-  )
   .middleware([authMiddleware, rateLimitMiddleware("joinWorkspace")])
-  .handler(async ({ data, context }) =>
-    runtime.runPromise(
-      Effect.gen(function* () {
-        yield* context.rateLimit;
+  .validator(z.strictObject({ code: z.string().trim().pipe(z.uuid()) }))
+  .handler(
+    ({
+      data: { code },
+      context: { user, rateLimit },
+    }): Promise<ApiResult<{ id: string }>> =>
+      runtime.runPromise(
+        Effect.gen(function* () {
+          yield* rateLimit;
 
-        const { id, email } = context.user;
+          const { id, email } = user;
 
-        return yield* transaction(
-          Effect.fn(function* (tx) {
-            const [invite] = yield* databaseQuery(() =>
-              tx
-                .delete(invitations)
-                .where(
-                  and(
-                    eq(invitations.space, data.spaceId),
-                    eq(invitations.email, email),
-                    gt(invitations.expires, new Date())
+          return yield* transaction(
+            Effect.fn(function* (tx) {
+              const [invite] = yield* databaseQuery(() =>
+                tx
+                  .delete(invitations)
+                  .where(
+                    and(
+                      eq(invitations.id, code),
+                      eq(invitations.email, email),
+                      gt(invitations.expires, new Date())
+                    )
                   )
-                )
-                .returning({ space: invitations.space })
-            );
+                  .returning({ space: invitations.space })
+              );
 
-            if (!invite) {
-              return yield* new WorkspaceNotFound();
-            }
+              if (!invite) {
+                return yield* new WorkspaceNotFound();
+              }
 
-            yield* databaseQuery(() =>
-              tx.insert(members).values({ person: id, space: invite.space })
-            );
+              yield* databaseQuery(() =>
+                tx
+                  .insert(members)
+                  .values({ person: id, space: invite.space })
+                  .onConflictDoNothing()
+              );
 
-            return { success: true };
+              return { ok: true, value: { id: invite.space } } as const;
+            })
+          );
+        }).pipe(
+          Effect.catchTags({
+            AuthenticationRateLimited: () =>
+              Effect.succeed({ ok: false, reason: "tooManyAttempts" } as const),
+            WorkspaceNotFound: () =>
+              Effect.succeed({ ok: false, reason: "failure" } as const),
+            AuthenticationUnavailable: unavailable,
+            TransactionFailed: unavailable,
+            QueryFailed: unavailable,
           })
-        );
-      }).pipe(
-        Effect.catchTags({
-          AuthenticationRateLimited: () =>
-            Effect.succeed({ success: false, error: "ratelimit" }),
-          WorkspaceNotFound: () =>
-            Effect.succeed({ success: false, error: "not_found" }),
-          AuthenticationUnavailable: () =>
-            Effect.succeed({ success: false, error: "auth_unavailable" }),
-          TransactionFailed: () =>
-            Effect.succeed({ success: false, error: "query_failed" }),
-          QueryFailed: () =>
-            Effect.succeed({ success: false, error: "query_failed" }),
-        })
+        ),
+        { signal: getRequest().signal }
       )
-    )
   );
+
+function unavailable() {
+  return Effect.succeed({ ok: false, reason: "serviceUnavailable" } as const);
+}

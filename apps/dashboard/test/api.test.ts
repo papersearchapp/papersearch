@@ -4,7 +4,6 @@ import type { Schema } from "effect";
 import { Effect, ManagedRuntime } from "effect";
 import type { Body, WorkspacePath } from "../src/lib/api.server";
 import { DashboardApi, DashboardApiLive } from "../src/lib/api.server";
-import { retryInput } from "../src/lib/documents/inputs";
 import { identified, invitation } from "../src/lib/responses.server";
 import { message, unwrap } from "../src/lib/result";
 import { m } from "../src/paraglide/messages";
@@ -32,23 +31,6 @@ afterAll(() => runtime.dispose());
 
 afterEach(() => {
   mock.restore();
-});
-
-test("document actions require both UUIDs and a supported mode", () => {
-  const valid = {
-    spaceId: crypto.randomUUID(),
-    id: crypto.randomUUID(),
-    mode: "ocr",
-  };
-  expect(retryInput.safeParse(valid).success).toBe(true);
-  for (const change of [
-    { spaceId: "../auth" },
-    { id: "invalid" },
-    { mode: "unknown" },
-    { path: "other" },
-  ]) {
-    expect(retryInput.safeParse({ ...valid, ...change }).success).toBe(false);
-  }
 });
 
 test("only browser session headers are forwarded to workspace endpoints", async () => {

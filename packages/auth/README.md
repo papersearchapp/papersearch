@@ -57,7 +57,16 @@ bypass is exposed.
 
 ## Auditing and tests
 
-The telemetry allowlist accepts fixed auth event names only. Export is
+The telemetry exporter accepts exact operation and audit event names.
+Auth spans and duration metrics use fixed values for workflow results,
+session state, MFA action and factor, Google or email purpose, and domain
+error type. Password operations record timing and execution status only.
+A successful Google initiation means a redirect was issued. A successful
+reset request does not confirm that an account exists or mail arrived.
+Keep addresses, IDs, headers, URLs, credentials and error messages out of
+annotations.
+
+Export is
 best effort under the normal telemetry configuration. There is no durable
 audit table or per-navigation event. Ordinary exporter failures do not block
 authentication. Monitor reset_delivery_failed when troubleshooting delivery.

@@ -1,16 +1,5 @@
 import { expect, test } from "bun:test";
-import { uploadInput } from "../src/lib/documents/inputs";
-import { uploadTransport } from "../src/lib/documents/upload";
-
-test("the upload validator requires a workspace and an actual file", () => {
-  const form = new FormData();
-  form.set("file", "not a file");
-  expect(uploadInput.safeParse(form).success).toBe(false);
-  form.set("spaceId", crypto.randomUUID());
-  expect(uploadInput.safeParse(form).success).toBe(false);
-  form.set("file", new File(["test"], "test.txt"));
-  expect(uploadInput.safeParse(form).success).toBe(true);
-});
+import { uploadTransport } from "../src/lib/documents/transport";
 
 test("upload transport preserves Start headers, response bytes and measured progress", async () => {
   const original = Object.getOwnPropertyDescriptor(

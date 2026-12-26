@@ -43,7 +43,7 @@ export const invitations = pgTable(
       .notNull(),
     expires: timestamp().notNull(),
   },
-  (t) => [unique().on(t.space, t.email)]
+  (t) => [unique().on(t.space, t.email), index().on(t.email, t.expires)]
 );
 
 export const workspaceRelations = (r: SchemaRelations) => ({

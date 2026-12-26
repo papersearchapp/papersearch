@@ -109,6 +109,7 @@ test.skipIf(process.env.INTEGRATION !== "1")(
       await request("invites", a.token, { code }, 404);
       await request("invites", b.token, { code });
       await request("invites", b.token, { code }, 404);
+      await request(`${root}members`, a.token, { email: b.email }, 409);
       await request(`${root}members`, b.token, undefined, 403);
       await request(`${root}members`, b.token, { email: a.email }, 403);
       const members = await (await request(`${root}members`, a.token)).json();

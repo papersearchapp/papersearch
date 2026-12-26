@@ -85,6 +85,14 @@ const limits = {
   inviteMember: [10, 60],
   joinWorkspace: [10, 60],
   listMembers: [10, 60],
+
+  // Document operations
+  // Active uploads poll the list once per second.
+  listDocuments: [120, 60],
+  documentDetails: [120, 60],
+  uploadDocument: [30, 60],
+  retryDocument: [30, 60],
+  deleteDocument: [30, 60],
 } as const;
 
 const account = z.object({ email: z.string().trim().min(1).max(254) });

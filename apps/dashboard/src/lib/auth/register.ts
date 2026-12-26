@@ -5,6 +5,7 @@ import { Effect } from "effect";
 import { z } from "zod";
 import { forwardCookies } from "@/lib/auth/cookies.server";
 import { rateLimitMiddleware } from "@/lib/middleware";
+import type { ApiResult } from "@/lib/result";
 import { runtime } from "../runtime.server";
 
 export const registration = z.object({
@@ -22,35 +23,44 @@ export const registerEmail = createServerFn({
 })
   .middleware([rateLimitMiddleware("register")])
   .validator(registration)
-  .handler(({ context, data: { email, name, password } }) =>
-    runtime.runPromise(
-      Effect.gen(function* () {
-        yield* context.rateLimit;
+  .handler(
+    ({
+      context,
+      data: { email, name, password },
+    }): Promise<
+      ApiResult<{
+        status:
+          | "registered"
+          | "mfa_setup_required"
+          | "email_verification_required";
+      }>
+    > =>
+      runtime.runPromise(
+        Effect.gen(function* () {
+          yield* context.rateLimit;
 
-        const { headers, status } = yield* registerUserEmailPassword({
-          email,
-          password,
-          name,
-        });
+          const { headers, status } = yield* registerUserEmailPassword({
+            email,
+            password,
+            name,
+          });
 
-        forwardCookies(headers.getSetCookie());
+          forwardCookies(headers.getSetCookie());
 
-        return {
-          status,
-          success: true,
-        };
-      }).pipe(
-        Effect.catchTags({
-          AuthenticationRateLimited: () =>
-            Effect.succeed({ error: "tooManyAttempts" as const }),
-          AuthenticationUnavailable: () =>
-            Effect.succeed({ error: "serviceUnavailable" as const }),
-          InvalidCredentials: () =>
-            Effect.succeed({
-              error: "failure" as const,
-            }),
-        })
-      ),
-      { signal: getRequest().signal }
-    )
+          return { ok: true, value: { status } } as const;
+        }).pipe(
+          Effect.catchTags({
+            AuthenticationRateLimited: () =>
+              Effect.succeed({ ok: false, reason: "tooManyAttempts" } as const),
+            AuthenticationUnavailable: () =>
+              Effect.succeed({
+                ok: false,
+                reason: "serviceUnavailable",
+              } as const),
+            InvalidCredentials: () =>
+              Effect.succeed({ ok: false, reason: "failure" } as const),
+          })
+        ),
+        { signal: getRequest().signal }
+      )
   );

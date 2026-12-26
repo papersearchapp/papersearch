@@ -1,6 +1,6 @@
 import { APIError } from "better-auth/api";
 import { Effect } from "effect";
-import { audit } from "../../audit";
+import { annotateAuth, audit } from "../../audit";
 import {
   InvalidMfaCode,
   MfaDisabled,
@@ -31,6 +31,11 @@ export const verifyUserMfaCode = Effect.fn("Auth/VerifyUserMfaCode")(
   }) {
     const identity = yield* Identity;
 
+    yield* Effect.annotateCurrentSpan(
+      "auth.factor",
+      method === "backup" ? "backup" : "totp"
+    );
+
     if (active.user && !active.user.twoFactorEnabled) {
       if (identity.mfa === "disabled" || method !== "totp") {
         return yield* new MfaDisabled();
@@ -46,7 +51,8 @@ export const verifyUserMfaCode = Effect.fn("Auth/VerifyUserMfaCode")(
     }
 
     return yield* verifyFactor(headers, code, method);
-  }
+  },
+  annotateAuth
 );
 
 export const verifyFactor = Effect.fn("Auth/VerifyFactor")(function* (
@@ -55,6 +61,11 @@ export const verifyFactor = Effect.fn("Auth/VerifyFactor")(function* (
   method: "totp" | "backup"
 ) {
   const identity = yield* Identity;
+
+  yield* Effect.annotateCurrentSpan(
+    "auth.factor",
+    method === "backup" ? "backup" : "totp"
+  );
 
   // The cookies identify either an enrollment session or a pending login.
   // Existing challenges must remain verifiable even if new enrollment is off.
@@ -75,4 +86,4 @@ export const verifyFactor = Effect.fn("Auth/VerifyFactor")(function* (
 
   // Forward rotated session cookies without exposing the raw session token.
   return { status: "authenticated", headers: result.headers } as const;
-});
+}, annotateAuth);

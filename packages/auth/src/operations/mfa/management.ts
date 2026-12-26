@@ -1,5 +1,6 @@
 import { APIError } from "better-auth/api";
 import { Effect } from "effect";
+import { annotateAuth } from "../../audit";
 import {
   ExistingFactorRequired,
   InvalidCredentials,
@@ -33,6 +34,8 @@ export const requireMfaManagement = Effect.fn("Auth/RequireMfaManagement")(
     { headers, session, user, code }: MfaCredentials,
     action: "setup" | "disable" | "regenerate"
   ) {
+    yield* Effect.annotateCurrentSpan("auth.action", action);
+
     if (!isMfaSessionFresh(session.createdAt)) {
       return yield* new SessionAgeError();
     }
@@ -49,5 +52,6 @@ export const requireMfaManagement = Effect.fn("Auth/RequireMfaManagement")(
       return yield* new ExistingFactorRequired();
     }
     yield* verifyFactor(headers, code, "totp");
-  }
+  },
+  annotateAuth
 );

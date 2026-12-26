@@ -11,6 +11,7 @@ import { Effect } from "effect";
 import { z } from "zod";
 import { forwardCookies } from "@/lib/auth/cookies.server";
 import { rateLimitMiddleware } from "@/lib/middleware";
+import type { ApiResult } from "@/lib/result";
 import { runtime } from "../runtime.server";
 
 export const credentials = z.object({
@@ -27,85 +28,99 @@ export const loginEmail = createServerFn({
 })
   .middleware([rateLimitMiddleware("login")])
   .validator(credentials)
-  .handler(({ context, data: { email, password } }) =>
-    runtime.runPromise(
-      Effect.gen(function* () {
-        yield* context.rateLimit;
+  .handler(
+    ({
+      context,
+      data: { email, password },
+    }): Promise<
+      ApiResult<{
+        status:
+          | "authenticated"
+          | "mfa_required"
+          | "mfa_setup_required"
+          | "email_verification_required";
+      }>
+    > =>
+      runtime.runPromise(
+        Effect.gen(function* () {
+          yield* context.rateLimit;
 
-        const { headers, status } = yield* loginUserEmailPassword({
-          email,
-          password,
-          remember: true,
-        });
+          const { headers, status } = yield* loginUserEmailPassword({
+            email,
+            password,
+            remember: true,
+          });
 
-        forwardCookies(headers.getSetCookie());
+          forwardCookies(headers.getSetCookie());
 
-        return {
-          status,
-          success: true,
-        };
-      }).pipe(
-        Effect.catchTags({
-          UserNotVerified: () =>
-            Effect.succeed({ status: "email_verification_required" as const }),
-          AuthenticationRateLimited: () =>
-            Effect.succeed({ error: "tooManyAttempts" as const }),
-          AuthenticationUnavailable: () =>
-            Effect.succeed({ error: "serviceUnavailable" as const }),
-          InvalidCredentials: () =>
-            Effect.succeed({
-              error: "invalidLogin" as const,
-            }),
-        })
-      ),
-      { signal: getRequest().signal }
-    )
+          return { ok: true, value: { status } } as const;
+        }).pipe(
+          Effect.catchTags({
+            UserNotVerified: () =>
+              Effect.succeed({
+                ok: true,
+                value: { status: "email_verification_required" },
+              } as const),
+            AuthenticationRateLimited: () =>
+              Effect.succeed({ ok: false, reason: "tooManyAttempts" } as const),
+            AuthenticationUnavailable: () =>
+              Effect.succeed({
+                ok: false,
+                reason: "serviceUnavailable",
+              } as const),
+            InvalidCredentials: () =>
+              Effect.succeed({ ok: false, reason: "invalidLogin" } as const),
+          })
+        ),
+        { signal: getRequest().signal }
+      )
   );
 
 export const loginSocial = createServerFn({ method: "POST" })
   .middleware([rateLimitMiddleware("google")])
   .validator(z.object({ resumeMfa: z.boolean() }))
-  .handler(({ context, data }) =>
-    runtime.runPromise(
-      Effect.gen(function* () {
-        yield* context.rateLimit;
+  .handler(
+    ({ context, data }): Promise<ApiResult<{ url: string }>> =>
+      runtime.runPromise(
+        Effect.gen(function* () {
+          yield* context.rateLimit;
 
-        let original: Parameters<typeof loginUserGoogle>[0];
+          let original: Parameters<typeof loginUserGoogle>[0];
 
-        if (data.resumeMfa) {
-          const identity = yield* Identity;
+          if (data.resumeMfa) {
+            const identity = yield* Identity;
 
-          const { user, session } = yield* identity.lookupSession(
-            getRequest().headers
-          );
+            const { user, session } = yield* identity.lookupSession(
+              getRequest().headers
+            );
 
-          const failure = identityFailure(user, identity);
+            const failure = identityFailure(user, identity);
 
-          if (failure) {
-            return yield* failure;
+            if (failure) {
+              return yield* failure;
+            }
+
+            if (!(user && session)) {
+              return yield* new InvalidCredentials();
+            }
+
+            original = { user, session };
           }
 
-          if (!(user && session)) {
-            return yield* new InvalidCredentials();
-          }
+          const { headers, url } = yield* loginUserGoogle(original);
 
-          original = { user, session };
-        }
+          forwardCookies(headers.getSetCookie());
 
-        const { headers, url } = yield* loginUserGoogle(original);
-
-        forwardCookies(headers.getSetCookie());
-
-        return { ok: true as const, value: { url } };
-      }).pipe(
-        Effect.catch((error) =>
-          Effect.succeed(
-            error._tag === "AuthenticationRateLimited"
-              ? ({ ok: false, limited: true } as const)
-              : ({ ok: false } as const)
+          return { ok: true as const, value: { url } };
+        }).pipe(
+          Effect.catch((error) =>
+            Effect.succeed(
+              error._tag === "AuthenticationRateLimited"
+                ? ({ ok: false, reason: "tooManyAttempts" } as const)
+                : ({ ok: false, reason: "serviceUnavailable" } as const)
+            )
           )
-        )
-      ),
-      { signal: getRequest().signal }
-    )
+        ),
+        { signal: getRequest().signal }
+      )
   );

@@ -94,7 +94,18 @@ test("only reviewed fields reach OTLP, including failures, logs and metrics", as
                 "http.request.method": marker,
               })
             );
-            yield* Effect.void.pipe(Effect.withSpan(marker));
+            yield* Effect.void.pipe(Effect.withSpan(`Auth/${marker}`));
+            yield* Effect.void.pipe(
+              Effect.withSpan("Auth/VerifyFactor", {
+                attributes: {
+                  "auth.factor": "backup",
+                  "auth.result": "authenticated",
+                  "auth.session": marker,
+                  "error.type": marker,
+                  code: marker,
+                },
+              })
+            );
             yield* Effect.fail(new Error(marker)).pipe(
               Effect.withSpan("Storage.get", {
                 attributes: { secret: marker, "http.route": marker },
@@ -124,6 +135,12 @@ test("only reviewed fields reach OTLP, including failures, logs and metrics", as
   expect(logs).toContain("Request failed");
   expect(logs).toContain("Job rejected");
   expect(logs).toContain("auth.login_failed");
+  for (const payload of [traces, payloads.get("/v1/metrics")]) {
+    expect(payload).toContain("Auth/VerifyFactor");
+    expect(payload).toContain("auth.factor");
+    expect(payload).toContain("authenticated");
+  }
+
   expect(traces).toContain("Storage.get");
   expect(traces).toContain("/api/home");
   expect(traces).toContain("http.response.status_code");

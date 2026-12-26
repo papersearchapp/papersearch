@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { audit } from "../../audit";
+import { annotateAuth, audit } from "../../audit";
 import { MfaDisabled, MfaFailed } from "../../error";
 import { Identity } from "../../identity";
 import type { MfaCredentials } from "./management";
@@ -39,4 +39,4 @@ export const setupUserMfa = Effect.fn("Auth/SetupUserMfa")(function* (
     totpURI: result.response.totpURI,
     backupCodes: result.response.backupCodes,
   } as const;
-});
+}, annotateAuth);

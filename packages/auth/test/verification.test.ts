@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import type { Message } from "@papersearch/mail";
 import { SmtpTransport } from "@papersearch/mail";
 import { betterAuth } from "better-auth";
-import { ConfigProvider, Effect } from "effect";
+import { ConfigProvider, Effect, Tracer } from "effect";
 import {
   completeReset,
   Identity,
@@ -18,6 +18,16 @@ const origin = "https://library.example.org";
 
 for (const enabled of [true, false]) {
   test(`email verification enabled = ${enabled}`, async () => {
+    const spans: Tracer.Span[] = [];
+
+    const tracer = Tracer.make({
+      span(options) {
+        const span = Tracer.nativeTracer.span(options);
+        spans.push(span);
+        return span;
+      },
+    });
+
     const messages: Message[] = [];
     const credentials = {
       email: "reader@example.org",
@@ -131,6 +141,7 @@ for (const enabled of [true, false]) {
         );
       }).pipe(
         Effect.provide(IdentityLive),
+        Effect.provideService(Tracer.Tracer, tracer),
         Effect.provideService(SmtpTransport, {
           send: (message) =>
             Effect.sync((): undefined => {
@@ -150,5 +161,34 @@ for (const enabled of [true, false]) {
         )
       )
     );
+
+    const attributes = (name: string, key: string) =>
+      spans
+        .filter((span) => span.name === name)
+        .map((span) => span.attributes.get(key));
+
+    expect(attributes("Auth/RegisterUserEmailPassword", "auth.result")).toEqual(
+      [enabled ? "email_verification_required" : "registered"]
+    );
+    expect(attributes("Auth/LoginUserEmailPassword", "auth.result")).toContain(
+      "authenticated"
+    );
+    expect(attributes("Identity.sendAccountEmail", "auth.purpose")).toContain(
+      enabled ? "verification" : "recovery"
+    );
+    expect(spans.some((span) => span.name === "Password.hash")).toBe(true);
+    expect(spans.some((span) => span.name === "Password.verify")).toBe(true);
+
+    if (enabled) {
+      expect(attributes("Auth/LoginUserEmailPassword", "error.type")).toEqual([
+        "InvalidCredentials",
+        "UserNotVerified",
+        undefined,
+      ]);
+    }
+
+    const recorded = JSON.stringify(spans.map((span) => [...span.attributes]));
+    expect(recorded).not.toContain(credentials.email);
+    expect(recorded).not.toContain(credentials.password);
   });
 }

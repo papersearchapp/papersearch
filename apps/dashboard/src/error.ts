@@ -3,6 +3,7 @@ import { Data } from "effect";
 
 export type FailureReason =
   | ReturnType<typeof authFailureReason>
+  | "invalidMfa"
   | "expired"
   | "workspaceDuplicate"
   | "workspaceLimit"
@@ -21,3 +22,7 @@ export class AuthenticationRateLimited extends Data.TaggedError(
 )<{ retryAfter: number }> {}
 
 export class WorkspaceNotFound extends Data.TaggedError("WorkspaceNotFound") {}
+
+export class InvalidWorkspaceError extends Data.TaggedError(
+  "InvalidWorkspaceError"
+) {}

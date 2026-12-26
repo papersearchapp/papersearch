@@ -1,10 +1,16 @@
 import { Effect } from "effect";
+import { annotateAuth } from "../audit";
 import { GoogleLoginDisabled, GoogleLoginFailed } from "../error";
 import { Identity } from "../identity";
 
 export const loginUserGoogle = Effect.fn("Auth/LoginUserGoogle")(
   function* (original?: { user: { id: string }; session: { id: string } }) {
     const identity = yield* Identity;
+
+    yield* Effect.annotateCurrentSpan(
+      "auth.purpose",
+      original ? "mfa" : "login"
+    );
 
     if (!identity.googleEnabled) {
       return yield* new GoogleLoginDisabled();
@@ -40,5 +46,6 @@ export const loginUserGoogle = Effect.fn("Auth/LoginUserGoogle")(
     }
 
     return { url: response.url, headers };
-  }
+  },
+  annotateAuth
 );

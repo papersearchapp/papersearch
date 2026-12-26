@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { audit } from "../../audit";
+import { annotateAuth, audit } from "../../audit";
 import { MfaRequired } from "../../error";
 import { Identity } from "../../identity";
 import type { MfaCredentials } from "./management";
@@ -31,4 +31,4 @@ export const disableUserMfa = Effect.fn("Auth/DisableUserMfa")(function* (
   // Better Auth replaces the session when removing the second factor.
   yield* audit("mfa_disable");
   return { status: "mfa_disabled", headers: result.headers } as const;
-});
+}, annotateAuth);

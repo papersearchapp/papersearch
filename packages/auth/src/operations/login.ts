@@ -1,6 +1,6 @@
 import { APIError } from "better-auth/api";
 import { Effect } from "effect";
-import { audit } from "../audit";
+import { annotateAuth, audit } from "../audit";
 import {
   AuthenticationUnavailable,
   InvalidCredentials,
@@ -62,5 +62,6 @@ export const loginUserEmailPassword = Effect.fn("Auth/LoginUserEmailPassword")(
       status: "authenticated",
       headers,
     } as const;
-  }
+  },
+  annotateAuth
 );

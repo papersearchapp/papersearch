@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { audit } from "../../audit";
+import { annotateAuth, audit } from "../../audit";
 import { Identity } from "../../identity";
 import type { MfaCredentials } from "./management";
 import { mfaManagementError, requireMfaManagement } from "./management";
@@ -30,4 +30,4 @@ export const regenerateUserMfaBackupCodes = Effect.fn(
     headers: result.headers,
     backupCodes: result.response.backupCodes,
   } as const;
-});
+}, annotateAuth);

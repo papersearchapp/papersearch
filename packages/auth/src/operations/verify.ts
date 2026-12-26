@@ -1,5 +1,6 @@
 import { APIError } from "better-auth/api";
 import { Effect } from "effect";
+import { annotateAuth } from "../audit";
 import { EmailVerificationFailed, InvalidEmailCode } from "../error";
 import { Identity } from "../identity";
 
@@ -25,5 +26,6 @@ export const verifyUserEmailCode = Effect.fn("Auth/VerifyUserEmailCode")(
     }
 
     return { status: "verified", headers: result.headers } as const;
-  }
+  },
+  annotateAuth
 );

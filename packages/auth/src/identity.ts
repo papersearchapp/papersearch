@@ -1,13 +1,13 @@
 import { Database, schema } from "@papersearch/db";
-import type { EmailProps } from "@papersearch/emails";
 import { renderPasswordReset, renderVerification } from "@papersearch/emails";
 import { SmtpTransport } from "@papersearch/mail";
+import { withinRequest } from "@papersearch/telemetry";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { getOAuthState, getSessionFromCtx } from "better-auth/api";
 import { bearer, twoFactor } from "better-auth/plugins";
 import { Context, Effect, Layer, Redacted } from "effect";
-import { audit } from "./audit";
+import { annotateAuth, audit } from "./audit";
 import { MailRenderFailed, SessionLookupFailed } from "./error";
 import { identityFailure, requiresEnrollment } from "./policy";
 import { authSettings } from "./settings";
@@ -33,11 +33,17 @@ const verifyPassword = Effect.fn("Password.verify")(
 );
 
 // Better Auth expects Promise callbacks at this boundary.
-export const password = {
-  hash: (value: string) => Effect.runPromise(hashPassword(value)),
-  verify: ({ hash, password: input }: { hash: string; password: string }) =>
-    Effect.runPromise(verifyPassword(input, hash)),
-};
+function passwordCallbacks(
+  run: <A, E>(task: Effect.Effect<A, E>) => Promise<A>
+) {
+  return {
+    hash: (value: string) => run(hashPassword(value)),
+    verify: ({ hash, password: input }: { hash: string; password: string }) =>
+      run(verifyPassword(input, hash)),
+  };
+}
+
+export const password = passwordCallbacks(Effect.runPromise);
 
 export class Identity extends Context.Service<Identity>()(
   "papersearch/Identity",
@@ -50,15 +56,24 @@ export class Identity extends Context.Service<Identity>()(
       const sendAccountEmail = Effect.fn("Identity.sendAccountEmail")(
         function* (
           to: string,
-          render: (props: EmailProps) => ReturnType<typeof renderVerification>,
+          purpose: "verification" | "recovery",
           url: string
         ) {
+          yield* Effect.annotateCurrentSpan("auth.purpose", purpose);
+
+          const render =
+            purpose === "verification"
+              ? renderVerification
+              : renderPasswordReset;
+
           const message = yield* Effect.tryPromise({
             try: () => render({ url }),
             catch: () => new MailRenderFailed(),
           });
+
           yield* mail.send({ to, ...message });
-        }
+        },
+        annotateAuth
       );
 
       const factor = twoFactor({
@@ -66,7 +81,11 @@ export class Identity extends Context.Service<Identity>()(
         allowPasswordless: true,
       });
 
-      const runCallback = Effect.runPromiseWith(yield* Effect.context<never>());
+      const run = Effect.runPromiseWith(yield* Effect.context<never>());
+
+      function runCallback<A, E>(task: Effect.Effect<A, E>) {
+        return run(withinRequest(task));
+      }
 
       const auth = betterAuth({
         database: drizzleAdapter(database.db, { provider: "pg", schema }),
@@ -156,15 +175,15 @@ export class Identity extends Context.Service<Identity>()(
               sendVerificationEmail: ({ user, token }) => {
                 const url = new URL("/auth/verify/success", env.origin);
                 url.searchParams.set("token", token);
-                return Effect.runPromise(
-                  sendAccountEmail(user.email, renderVerification, url.href)
+                return runCallback(
+                  sendAccountEmail(user.email, "verification", url.href)
                 );
               },
             }
           : undefined,
         emailAndPassword: {
           enabled: true,
-          password,
+          password: passwordCallbacks(runCallback),
           minPasswordLength: 12,
           maxPasswordLength: 128,
           requireEmailVerification: env.requireEmailVerification,
@@ -175,7 +194,7 @@ export class Identity extends Context.Service<Identity>()(
                 runCallback(
                   // Recovery requests must look identical for unknown addresses
                   // and delivery failures. Report delivery problems to operators.
-                  sendAccountEmail(user.email, renderPasswordReset, url).pipe(
+                  sendAccountEmail(user.email, "recovery", url).pipe(
                     Effect.catch(() => audit("reset_delivery_failed"))
                   )
                 )
@@ -207,10 +226,16 @@ export class Identity extends Context.Service<Identity>()(
           try: () => auth.api.getSession({ headers }),
           catch: () => new SessionLookupFailed(),
         });
+
+        yield* Effect.annotateCurrentSpan(
+          "auth.session",
+          result ? "present" : "absent"
+        );
+
         return {
           ...(result ?? { user: null, session: null }),
         };
-      });
+      }, annotateAuth);
 
       return {
         auth,
@@ -235,7 +260,7 @@ export class Identity extends Context.Service<Identity>()(
               Boolean(auth.options.socialProviders.google) &&
               accounts.some((account) => account.providerId === "google"),
           };
-        }),
+        }, annotateAuth),
         lookupSession,
         // Existing service consumers need a workspace-eligible person or null.
         session: Effect.fn("Identity.session")(function* (headers: Headers) {
@@ -245,10 +270,17 @@ export class Identity extends Context.Service<Identity>()(
             identityFailure(user, env) ||
             requiresEnrollment(user, env.mfa)
           ) {
+            yield* Effect.annotateCurrentSpan(
+              "auth.session",
+              user ? "restricted" : "absent"
+            );
+
             return null;
           }
+          yield* Effect.annotateCurrentSpan("auth.session", "eligible");
+
           return user;
-        }),
+        }, annotateAuth),
       };
     }),
   }

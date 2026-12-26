@@ -5,7 +5,17 @@ import { Effect } from "effect";
 import { z } from "zod";
 import { forwardCookies } from "@/lib/auth/cookies.server";
 import { rateLimitMiddleware, verifiedMiddleware } from "@/lib/middleware";
+import type { ApiResult } from "@/lib/result";
 import { runtime } from "../../runtime.server";
+
+export type MfaSetup =
+  | { status: "session_too_old" }
+  | {
+      status: "mfa_verification_required";
+      totpURI: string;
+      backupCodes: string[];
+    }
+  | { status: "backup_codes_regenerated"; backupCodes: string[] };
 
 export const manageMfa = createServerFn({ method: "POST" })
   .middleware([verifiedMiddleware, rateLimitMiddleware("manageMfa")])
@@ -19,7 +29,7 @@ export const manageMfa = createServerFn({ method: "POST" })
       action: z.enum(["setup", "regenerate"]),
     })
   )
-  .handler(({ context, data }) => {
+  .handler(({ context, data }): Promise<ApiResult<MfaSetup>> => {
     const request = getRequest();
 
     return runtime.runPromise(
@@ -45,29 +55,23 @@ export const manageMfa = createServerFn({ method: "POST" })
         return result;
       }).pipe(
         Effect.match({
-          onSuccess: (value) => value,
+          onSuccess: (value) => ({ ok: true, value }) as const,
           onFailure: (error) => {
             switch (error._tag) {
               case "SessionAgeError":
-                return { status: "session_too_old" } as const;
+                return {
+                  ok: true,
+                  value: { status: "session_too_old" },
+                } as const;
               case "AuthenticationRateLimited":
-                return {
-                  status: "failed",
-                  reason: "errors.tooManyAttempts",
-                } as const;
+                return { ok: false, reason: "tooManyAttempts" } as const;
               case "InvalidCredentials":
-                return {
-                  status: "failed",
-                  reason: "errors.invalidLogin",
-                } as const;
+                return { ok: false, reason: "invalidLogin" } as const;
               case "ExistingFactorRequired":
               case "InvalidMfaCode":
-                return { status: "failed", reason: "mfa.invalid" } as const;
+                return { ok: false, reason: "invalidMfa" } as const;
               default:
-                return {
-                  status: "failed",
-                  reason: "errors.serviceUnavailable",
-                } as const;
+                return { ok: false, reason: "serviceUnavailable" } as const;
             }
           },
         })

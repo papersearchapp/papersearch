@@ -8,6 +8,7 @@ import {
   gt,
   inArray,
   invitations,
+  issueInvitation,
   members,
   ne,
   spaces,
@@ -297,22 +298,15 @@ export const inviteMember = Effect.fn("Workspace.invite")(function* (
     return yield* Effect.fail(forbidden);
   }
 
-  const { db } = yield* Database;
   const parsed = yield* Schema.decodeUnknownEffect(Schema.Struct({ email }))(
     input
   ).pipe(Effect.mapError(() => invalid));
-  const expires = new Date(Date.now() + 604_800_000);
-  const code = crypto.randomUUID();
 
-  yield* databaseQuery(() =>
-    db
-      .insert(invitations)
-      .values({ id: code, space, email: parsed.email.toLowerCase(), expires })
-      .onConflictDoUpdate({
-        target: [invitations.space, invitations.email],
-        set: { id: code, expires },
-      })
-  );
+  const invitation = yield* issueInvitation(space, parsed.email.toLowerCase());
 
-  return { code };
+  if (!invitation) {
+    return yield* new Problem({ status: 409, code: "duplicate" });
+  }
+
+  return invitation;
 });
