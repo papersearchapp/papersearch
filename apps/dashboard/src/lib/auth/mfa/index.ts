@@ -1,4 +1,4 @@
-import { isMfaSessionFresh } from "@papersearch/auth";
+import { isMfaSessionFresh } from "@pilot/auth";
 import { createServerFn } from "@tanstack/react-start";
 import { verifiedMiddleware } from "@/lib/middleware";
 import type { ApiResult } from "@/lib/result";

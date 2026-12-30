@@ -7,7 +7,7 @@ import {
   DropdownMenuSub,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from "@papersearch/ui";
+} from "@pilot/ui";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { Languages, Settings, SunMoon } from "lucide-react";
 
@@ -34,12 +34,7 @@ function AuthLayout() {
   return (
     <>
       <a className="auth-brand" href="/">
-        Papersearch
-        <img
-          alt=""
-          className="size-[1cap] in-data-[theme=dark]:invert"
-          src="/icon.svg"
-        />
+        Pilot
       </a>
       <DropdownMenu>
         <DropdownMenuTrigger
@@ -53,14 +48,17 @@ function AuthLayout() {
         >
           <Settings aria-hidden="true" className="size-5" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent className="w-44 max-[360px]:w-40">
+        <DropdownMenuContent
+          align="end"
+          className="workspace-menu w-60 border text-[14px] max-[420px]:w-40"
+        >
           <DropdownMenuSub>
             <DropdownMenuSubTrigger icon={SunMoon}>
               {m["preferences.themeLabel"]()}
             </DropdownMenuSubTrigger>
             <DropdownMenuContent
               align="start"
-              className="w-40 max-[360px]:w-32"
+              className="workspace-menu w-40 border text-[14px] max-[360px]:w-32"
               side="left"
             >
               <DropdownMenuRadioGroup value={theme}>
@@ -84,7 +82,7 @@ function AuthLayout() {
             </DropdownMenuSubTrigger>
             <DropdownMenuContent
               align="start"
-              className="w-40 max-[360px]:w-32"
+              className="workspace-menu w-40 border text-[14px] max-[360px]:w-32"
               side="left"
             >
               <DropdownMenuRadioGroup value={getLocale()}>

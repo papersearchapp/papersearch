@@ -1,23 +1,23 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Mail } from "lucide-react";
-import { GoogleAuth } from "@/components/google-auth";
-import { socialLoginEnabled } from "@/lib/auth/social";
+import { SocialAuth } from "@/components/social-auth";
+import { socialProviders } from "@/lib/auth/social";
 import { m } from "@/paraglide/messages";
 
 export const Route = createFileRoute("/auth/register/")({
   loader: ({ abortController }) =>
-    socialLoginEnabled({ signal: abortController.signal }),
+    socialProviders({ signal: abortController.signal }),
   component: Register,
 });
 
 function Register() {
-  const showSocial = Route.useLoaderData();
+  const providers = Route.useLoaderData();
   return (
     <main className="auth-page">
       <section className="w-full max-w-100 text-center">
         <h1 className="auth-title">{m["auth.signup"]()}</h1>
 
-        {showSocial && <GoogleAuth label={m["register.google"]()} />}
+        {providers.length > 0 && <SocialAuth providers={providers} register />}
         <Link
           className="auth-method border-line hover:bg-ink/5 border bg-transparent"
           to="/auth/register/email"

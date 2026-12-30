@@ -6,20 +6,4 @@ export {
   user,
   verification,
 } from "./schema/auth";
-export {
-  chunks,
-  correspondents,
-  deadlines,
-  documentStage,
-  documentStatus,
-  documents,
-  metadata,
-  pages,
-  retryMode,
-  tags,
-} from "./schema/documents";
-export {
-  invitations,
-  members,
-  spaces,
-} from "./schema/workspaces";
+export { chat, chatTurn, document, member, space } from "./schema/spaces";

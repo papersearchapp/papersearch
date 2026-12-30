@@ -61,7 +61,7 @@ function SelectContent({
         sideOffset={5}
       >
         <SelectPrimitive.Popup
-          className={`border-line bg-surface text-ink z-[100] max-h-[min(350px,var(--available-height))] max-w-[min(360px,var(--available-width))] min-w-(--anchor-width) overflow-hidden rounded-xl border shadow-xl ${className ?? ""}`}
+          className={`border-line bg-surface text-ink z-[100] max-h-[min(350px,var(--available-height))] max-w-[min(360px,var(--available-width))] min-w-[min(var(--available-width),max(10rem,var(--anchor-width)))] overflow-hidden rounded-xl border shadow-xl ${className ?? ""}`}
           data-slot="select-content"
           {...props}
         >

@@ -24,11 +24,11 @@ export class MfaFailed extends Data.TaggedError("MfaFailed") {}
 
 export class MfaRequired extends Data.TaggedError("MfaRequired") {}
 
-export class GoogleLoginDisabled extends Data.TaggedError(
-  "GoogleLoginDisabled"
+export class SocialLoginDisabled extends Data.TaggedError(
+  "SocialLoginDisabled"
 ) {}
 
-export class GoogleLoginFailed extends Data.TaggedError("GoogleLoginFailed") {}
+export class SocialLoginFailed extends Data.TaggedError("SocialLoginFailed") {}
 
 export class InvalidEmailCode extends Data.TaggedError("InvalidEmailCode") {}
 

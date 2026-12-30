@@ -1,20 +1,23 @@
 # Authentication
 
 The dashboard uses shared operations directly. Its raw Better Auth route accepts
-the Google callback, reset-email redirects and native credential sign-in,
+Google and Apple callbacks, reset-email redirects and native credential sign-in,
 sign-up and logout. Browser actions return public outcomes and forward each
 HttpOnly cookie separately. Set PUBLIC_URL to the canonical application origin.
 
 ## Operator settings
 
-- SOCIAL_LOGIN=false disables Google even with credentials. With true,
-  GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must both be nonblank. When unset,
-  both credentials enable Google for compatibility. Register
+- `SOCIAL_LOGIN=false` disables all social providers. When unset, each complete
+  credential pair enables its provider. Setting it to true requires at least one pair.
+- Google uses `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Register
   `PUBLIC_URL/api/auth/callback/google` with Google.
+- Apple uses the Services ID as `APPLE_CLIENT_ID` and a signed client secret JWT
+  as `APPLE_CLIENT_SECRET`. Rotate the JWT before expiry. Register the HTTPS
+  return URL `PUBLIC_URL/api/auth/callback/apple` with Apple.
 - EMAIL_VERIFICATION=true requires configured mail and verified addresses.
   REQUIRE_MFA=true requires MFA=true. MFA=false prevents enrollment while
   existing sign-in challenges and existing factor management remain available.
-  Restart all instances together after changes. Workspace checks apply current
+  Restart all instances together after changes. Session checks apply current
   policy to existing sessions.
 - All dashboard instances require REDIS_URL and the same AUTH_SECRET. Each
   operation has a separate expiring window. Email-based operations also limit
@@ -30,7 +33,7 @@ HttpOnly cookie separately. Set PUBLIC_URL to the canonical application origin.
 
 Google and password accounts are never automatically merged, even for matching
 verified addresses. Existing linked identities retain their user ID and
-memberships. No dashboard endpoint links or unlinks providers. A user with
+account access. No dashboard endpoint links or unlinks providers. A user with
 mailbox access can establish a password through the separate recovery process.
 Before disabling Google, ensure Google-only users have a usable recovery method.
 Reset links use PUBLIC_URL. Password reset revokes sessions and leaves MFA

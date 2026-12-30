@@ -4,10 +4,11 @@ import {
   InputOTPSeparator,
   InputOTPSlot,
   REGEXP_ONLY_DIGITS,
-} from "@papersearch/ui";
+} from "@pilot/ui";
 import { useState } from "react";
 import { AuthInput } from "@/components/auth-input";
 import { verifyMfa } from "@/lib/auth/mfa/verify";
+import { message, unwrap } from "@/lib/result";
 import { m } from "@/paraglide/messages";
 import { MfaActions } from "./actions";
 
@@ -37,19 +38,15 @@ export function MfaForm({
         try {
           const outcome = await verifyMfa({
             data: { code: code.trim(), method: backup ? "backup" : "totp" },
-          });
+          }).then(unwrap);
           if (outcome.status === "authenticated") {
             location.replace(resume ? "/auth/mfa/setup" : "/");
             return;
           }
-          setError(
-            outcome.status === "failed"
-              ? m[outcome.reason]()
-              : m["mfa.reauthenticate"]()
-          );
+          setError(m["mfa.reauthenticate"]());
           setCode("");
-        } catch {
-          setError(m["errors.failure"]());
+        } catch (cause) {
+          setError(message(cause));
         }
         setPending(false);
       }}

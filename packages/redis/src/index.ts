@@ -2,7 +2,7 @@ import { Config, Context, Effect, Layer, Redacted, Schema } from "effect";
 import { Redis as RedisClient } from "ioredis";
 import { RedisUnavailable } from "./error";
 
-export class Redis extends Context.Service<Redis>()("papersearch/Redis", {
+export class Redis extends Context.Service<Redis>()("pilot/Redis", {
   make: Effect.gen(function* () {
     const redisUrl = yield* Config.schema(
       Schema.Redacted(

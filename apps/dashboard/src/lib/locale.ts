@@ -1,4 +1,4 @@
-import { localeCookieDomain } from "@papersearch/ui/locale-cookie";
+import { localeCookieDomain } from "@pilot/ui/locale-cookie";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestUrl, setCookie } from "@tanstack/react-start/server";
 import { z } from "zod";

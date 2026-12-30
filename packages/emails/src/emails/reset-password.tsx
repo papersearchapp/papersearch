@@ -5,7 +5,7 @@ export default function ResetPassword({ url }: EmailProps) {
   return (
     <AccountEmail
       action="Reset password"
-      description="Choose a new password for your papersearch account."
+      description="Choose a new password for your Pilot account."
       footer="If you didn’t request a password reset, you can ignore this email."
       title="Reset your password"
       url={url}

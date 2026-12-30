@@ -3,7 +3,7 @@ import { SpanStatusCode } from "@opentelemetry/api";
 import type { ReadableSpan } from "@opentelemetry/sdk-trace";
 
 // Exact names only. In particular, never accept a prefix followed by arbitrary
-// text. Skip per-line, per-token and pairwise AI helpers on large documents.
+// text.
 const authOperations = new Set([
   "Auth/CompleteReset",
   "Auth/DisableUserMfa",
@@ -27,56 +27,11 @@ const authOperations = new Set([
 ]);
 
 const operations = new Set([
-  "Api.request",
-  "Api.origin",
-  "Api.json",
   "Dashboard.request",
   "Dashboard.session",
   ...authOperations,
   "Account.session",
-  "Workspace.home",
-  "Workspace.create",
-  "Workspace.accept",
-  "Workspace.access",
-  "Workspace.members",
-  "Workspace.invite",
-  "Workspace.insert",
-  "Document.upload",
-  "Document.list",
-  "Document.delete",
-  "Document.retry",
-  "Document.detail",
-  "Document.read",
-  "Document.download",
   "Database.transaction",
-  "Storage.get",
-  "Storage.put",
-  "Storage.remove",
-  "Storage.seal",
-  "Storage.open",
-  "Queue.enqueue",
-  "Queue.purge",
-  "Queue.reconcile",
-  "Worker.recovery",
-  "Job.process",
-  "Job.processDocument",
-  "Job.advance",
-  "Job.savePages",
-  "Job.saveIndex",
-  "Job.history",
-  "Job.classify",
-  "Job.resolveEmbeddings",
-  "Job.retainAnalysis",
-  "Job.readPages",
-  "Native.parseFile",
-  "Native.execute",
-  "Native.extract",
-  "Native.embed",
-  "AI.analyze",
-  "AI.matchDocuments",
-  "AI.resolveKind",
-  "AI.infer",
-  "Llama.generate",
 ]);
 
 export const events = new Set([
@@ -96,35 +51,9 @@ export const events = new Set([
   "Request failed",
   "Session lookup failed",
   "Database query failed",
-  "Storage request failed",
-  "Classification examples unavailable",
-  "Job completed",
-  "Job failed",
-  "Job retry scheduled",
-  "Job rejected",
-  "Document cleanup unavailable",
-  "Recovery unavailable",
-  "Queue connection failed",
-  "Worker connection failed",
-  "Enqueue deferred",
 ]);
 
-const documents = "/api/spaces/:space/documents";
-const routes = new Set([
-  "/",
-  "/deadlines",
-  "/processing",
-  "/chat",
-  "/api/auth/*",
-  "/api/home",
-  "/api/invites",
-  "/api/spaces",
-  "/api/spaces/:space/members",
-  documents,
-  ...["retry", "delete", "detail", "original", "thumbnail"].map(
-    (action) => `${documents}/:doc/${action}`
-  ),
-]);
+const routes = new Set(["/", "/auth/login", "/auth/register", "/api/auth/*"]);
 
 const authAttributes = {
   "auth.result": [

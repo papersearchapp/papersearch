@@ -1,5 +1,5 @@
 {
-  "name": "@papersearch/redis",
+  "name": "@pilot/redis",
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",

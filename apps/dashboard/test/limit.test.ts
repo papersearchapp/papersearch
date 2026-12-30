@@ -1,7 +1,7 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
-import { IdentityLive } from "@papersearch/auth";
-import { SmtpTransportLive } from "@papersearch/mail";
-import { RateLimit } from "@papersearch/ratelimit";
+import { IdentityLive } from "@pilot/auth";
+import { SmtpTransportLive } from "@pilot/mail";
+import { RateLimit } from "@pilot/ratelimit";
 import * as server from "@tanstack/react-start/server";
 import { ConfigProvider, Effect, Layer, ManagedRuntime } from "effect";
 import { rateLimitMiddleware } from "../src/lib/middleware";
@@ -14,7 +14,7 @@ afterEach(() => {
 function setup(consume: typeof RateLimit.Service.consume) {
   const settings = ConfigProvider.layer(
     ConfigProvider.fromEnvRecord({
-      PUBLIC_URL: "https://library.example.org",
+      PUBLIC_URL: "https://pilot.example.org",
       AUTH_SECRET: crypto.randomUUID(),
       DATABASE_URL: "postgres://localhost/unused",
     })
@@ -39,7 +39,7 @@ function setup(consume: typeof RateLimit.Service.consume) {
     headers?: HeadersInit
   ) => {
     request.mockReturnValue(
-      new Request("https://library.example.org", { headers })
+      new Request("https://pilot.example.org", { headers })
     );
 
     const middleware = rateLimitMiddleware(operation).options.server;

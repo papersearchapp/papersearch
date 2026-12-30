@@ -1,4 +1,3 @@
-export { loginUserGoogle } from "./google";
 export { loginUserEmailPassword } from "./login";
 export {
   disableUserMfa,
@@ -7,4 +6,5 @@ export {
   verifyUserMfaCode,
 } from "./mfa";
 export { registerUserEmailPassword } from "./register";
+export { loginUserSocial } from "./social";
 export { verifyUserEmailCode } from "./verify";

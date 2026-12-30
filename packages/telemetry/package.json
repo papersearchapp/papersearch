@@ -1,5 +1,5 @@
 {
-  "name": "@papersearch/telemetry",
+  "name": "@pilot/telemetry",
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",

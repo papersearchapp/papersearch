@@ -42,9 +42,7 @@ export function MfaEnrollment({
         <MfaForm back={2} />
       ) : (
         <div className="mt-6">
-          <MfaActions
-            back={step === 2 ? 1 : required ? undefined : "workspace"}
-          >
+          <MfaActions back={step === 2 ? 1 : required ? undefined : "account"}>
             <Link
               className="auth-primary mt-0 flex-1"
               search={{ step: step === 1 ? 2 : 3 }}

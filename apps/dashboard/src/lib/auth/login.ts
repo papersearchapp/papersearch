@@ -3,8 +3,8 @@ import {
   InvalidCredentials,
   identityFailure,
   loginUserEmailPassword,
-  loginUserGoogle,
-} from "@papersearch/auth";
+  loginUserSocial,
+} from "@pilot/auth";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { Effect } from "effect";
@@ -77,15 +77,17 @@ export const loginEmail = createServerFn({
   );
 
 export const loginSocial = createServerFn({ method: "POST" })
-  .middleware([rateLimitMiddleware("google")])
-  .validator(z.object({ resumeMfa: z.boolean() }))
+  .middleware([rateLimitMiddleware("social")])
+  .validator(
+    z.object({ provider: z.enum(["google", "apple"]), resumeMfa: z.boolean() })
+  )
   .handler(
     ({ context, data }): Promise<ApiResult<{ url: string }>> =>
       runtime.runPromise(
         Effect.gen(function* () {
           yield* context.rateLimit;
 
-          let original: Parameters<typeof loginUserGoogle>[0];
+          let original: Parameters<typeof loginUserSocial>[1];
 
           if (data.resumeMfa) {
             const identity = yield* Identity;
@@ -107,7 +109,10 @@ export const loginSocial = createServerFn({ method: "POST" })
             original = { user, session };
           }
 
-          const { headers, url } = yield* loginUserGoogle(original);
+          const { headers, url } = yield* loginUserSocial(
+            data.provider,
+            original
+          );
 
           forwardCookies(headers.getSetCookie());
 

@@ -27,8 +27,7 @@ import { authenticate } from "../libs/session";
 
 import { BackButton, GlassButton, Input } from "./onboarding-controls";
 
-type Screen =
-  "welcome" | "choice" | "login" | "server" | "customLogin" | "payments";
+type Screen = "welcome" | "choice" | "login" | "server" | "customLogin";
 
 async function feedback(complete = false) {
   try {
@@ -68,7 +67,6 @@ export function Onboarding({ onFinish }: { onFinish: () => void }) {
     login: "choice",
     server: "choice",
     customLogin: "server",
-    payments: "choice",
   };
   const titles = {
     welcome: m.welcome({}),
@@ -76,7 +74,6 @@ export function Onboarding({ onFinish }: { onFinish: () => void }) {
     server: ownServer,
     login: signIn,
     customLogin: signIn,
-    payments: m.payments({}),
   };
   const descriptions = {
     welcome: m.welcome_info({}),
@@ -84,7 +81,6 @@ export function Onboarding({ onFinish }: { onFinish: () => void }) {
     server: m.server_info({}),
     login: defaultEndpoint,
     customLogin: address,
-    payments: m.payments_info({}),
   };
 
   const progress = useAnimatedValue(1);
@@ -176,11 +172,7 @@ export function Onboarding({ onFinish }: { onFinish: () => void }) {
       );
       return;
     }
-    if (screen === "customLogin") {
-      finish();
-      return;
-    }
-    navigate("payments");
+    finish();
   }
 
   return (
@@ -198,12 +190,12 @@ export function Onboarding({ onFinish }: { onFinish: () => void }) {
         style={StyleSheet.absoluteFill}
       />
       <View style={styles.header}>
-        <View accessibilityLabel="Papersearch" accessible style={styles.brand}>
+        <View accessibilityLabel="Pilot" accessible style={styles.brand}>
           <Text
             maxFontSizeMultiplier={1.3}
             style={[styles.wordmark, { color: ink }]}
           >
-            Papersearch
+            Pilot
           </Text>
           <Image
             accessible={false}
@@ -267,7 +259,7 @@ export function Onboarding({ onFinish }: { onFinish: () => void }) {
                 editable={!busy}
                 keyboardType="url"
                 onChangeText={setAddress}
-                placeholder="https://papersearch.example.org"
+                placeholder="https://pilot.example.org"
                 value={address}
               />
             )}
@@ -325,9 +317,6 @@ export function Onboarding({ onFinish }: { onFinish: () => void }) {
                 label={busy ? m.signing_in({}) : signIn}
                 onPress={submit}
               />
-            )}
-            {screen === "payments" && (
-              <GlassButton label={m.open_library({})} onPress={finish} />
             )}
           </View>
         </Animated.ScrollView>

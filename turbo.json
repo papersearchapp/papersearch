@@ -15,7 +15,7 @@
     "dev": {
       "cache": false,
       "passThroughEnv": [
-        "TELEMETRY", "PUBLIC_WWW_URL"
+        "SOCIAL_LOGIN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "APPLE_CLIENT_ID", "APPLE_CLIENT_SECRET", "DASHBOARD_DEV_ORIGIN", "TELEMETRY", "PUBLIC_WWW_URL"
       ],
       "persistent": true
     },

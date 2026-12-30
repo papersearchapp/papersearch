@@ -11,12 +11,12 @@ export function MfaActions({
   disabled = false,
 }: {
   children: ReactNode;
-  back?: 1 | 2 | "workspace";
+  back?: 1 | 2 | "account";
   disabled?: boolean;
 }) {
   return (
     <div className="flex w-full items-center gap-3">
-      {back === "workspace" ? (
+      {back === "account" ? (
         <Link aria-label={m["mfa.goBack"]()} className={backStyle} to="/">
           <ChevronLeft aria-hidden="true" />
         </Link>

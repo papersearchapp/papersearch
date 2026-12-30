@@ -1,5 +1,5 @@
 {
-  "name": "@papersearch/ratelimit",
+  "name": "@pilot/ratelimit",
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",
@@ -9,7 +9,7 @@
     "typecheck": "effect-tsgo tsc --noEmit"
   },
   "dependencies": {
-    "@papersearch/redis": "workspace:*",
+    "@pilot/redis": "workspace:*",
     "effect": "4.2.1"
   }
 }

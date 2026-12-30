@@ -1,7 +1,10 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { requireAuthFeature } from "@/lib/auth/features";
 
 export const Route = createFileRoute("/auth/mfa")({
-  beforeLoad: ({ location }) => {
+  beforeLoad: async ({ location, abortController }) => {
+    await requireAuthFeature("mfa")({ abortController });
+
     if (location.pathname.replace(/\/$/u, "") === "/auth/mfa") {
       throw redirect({ to: "/auth/mfa/setup", replace: true });
     }

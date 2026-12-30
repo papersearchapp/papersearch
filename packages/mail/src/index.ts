@@ -37,7 +37,7 @@ export interface Message {
 }
 
 export class SmtpTransport extends Context.Service<SmtpTransport>()(
-  "papersearch/SmtpTransport",
+  "pilot/SmtpTransport",
   {
     make: Effect.gen(function* () {
       const settings = yield* mailSettings;

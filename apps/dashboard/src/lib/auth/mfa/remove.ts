@@ -1,4 +1,4 @@
-import { disableUserMfa } from "@papersearch/auth";
+import { disableUserMfa } from "@pilot/auth";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { Effect } from "effect";

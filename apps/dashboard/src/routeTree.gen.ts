@@ -9,16 +9,19 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as WorkspaceRouteImport } from './routes/_workspace'
+import { Route as SpaceRouteImport } from './routes/_space'
 import { Route as AuthRouteImport } from './routes/auth'
-import { Route as WorkspaceIndexRouteImport } from './routes/_workspace/index'
-import { Route as WorkspaceChatRouteImport } from './routes/_workspace/chat'
-import { Route as WorkspaceDeadlinesRouteImport } from './routes/_workspace/deadlines'
-import { Route as WorkspaceProcessingRouteImport } from './routes/_workspace/processing'
-import { Route as WorkspaceUploadRouteImport } from './routes/_workspace/upload'
+import { Route as MockupRouteImport } from './routes/mockup'
+import { Route as SpaceIndexRouteImport } from './routes/_space/index'
+import { Route as SpaceIntegrationsRouteImport } from './routes/_space/integrations'
+import { Route as AuthCreateSpaceRouteImport } from './routes/auth/create-space'
 import { Route as AuthMfaRouteImport } from './routes/auth/mfa'
 import { Route as AuthRecoveryRouteImport } from './routes/auth/recovery'
-import { Route as WorkspaceChatFolderRouteImport } from './routes/_workspace/chat_.$folder'
+import { Route as MockupIndexRouteImport } from './routes/mockup/index'
+import { Route as MockupIntegrationsRouteImport } from './routes/mockup/integrations'
+import { Route as SpaceChatChatIdRouteImport } from './routes/_space/chat.$chatId'
+import { Route as SpaceDocumentsDocumentIdRouteImport } from './routes/_space/documents.$documentId'
+import { Route as SpaceDocumentsCreateRouteImport } from './routes/_space/documents.create'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AuthLoginIndexRouteImport } from './routes/auth/login/index'
 import { Route as AuthLoginEmailRouteImport } from './routes/auth/login/email'
@@ -28,10 +31,12 @@ import { Route as AuthRegisterIndexRouteImport } from './routes/auth/register/in
 import { Route as AuthRegisterEmailRouteImport } from './routes/auth/register/email'
 import { Route as AuthVerifyIndexRouteImport } from './routes/auth/verify/index'
 import { Route as AuthVerifySuccessRouteImport } from './routes/auth/verify/success'
-import { Route as WorkspaceFolderFolderChar123TopicChar125RouteImport } from './routes/_workspace/folder.$folder.{-$topic}'
+import { Route as MockupChatChatIdRouteImport } from './routes/mockup/chat.$chatId'
+import { Route as MockupDocumentsDocumentIdRouteImport } from './routes/mockup/documents.$documentId'
+import { Route as MockupDocumentsCreateRouteImport } from './routes/mockup/documents.create'
 
-const WorkspaceRoute = WorkspaceRouteImport.update({
-  id: '/_workspace',
+const SpaceRoute = SpaceRouteImport.update({
+  id: '/_space',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -39,30 +44,25 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const WorkspaceIndexRoute = WorkspaceIndexRouteImport.update({
+const MockupRoute = MockupRouteImport.update({
+  id: '/mockup',
+  path: '/mockup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIndexRoute = SpaceIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => WorkspaceRoute,
+  getParentRoute: () => SpaceRoute,
 } as any)
-const WorkspaceChatRoute = WorkspaceChatRouteImport.update({
-  id: '/chat',
-  path: '/chat',
-  getParentRoute: () => WorkspaceRoute,
+const SpaceIntegrationsRoute = SpaceIntegrationsRouteImport.update({
+  id: '/integrations',
+  path: '/integrations',
+  getParentRoute: () => SpaceRoute,
 } as any)
-const WorkspaceDeadlinesRoute = WorkspaceDeadlinesRouteImport.update({
-  id: '/deadlines',
-  path: '/deadlines',
-  getParentRoute: () => WorkspaceRoute,
-} as any)
-const WorkspaceProcessingRoute = WorkspaceProcessingRouteImport.update({
-  id: '/processing',
-  path: '/processing',
-  getParentRoute: () => WorkspaceRoute,
-} as any)
-const WorkspaceUploadRoute = WorkspaceUploadRouteImport.update({
-  id: '/upload',
-  path: '/upload',
-  getParentRoute: () => WorkspaceRoute,
+const AuthCreateSpaceRoute = AuthCreateSpaceRouteImport.update({
+  id: '/create-space',
+  path: '/create-space',
+  getParentRoute: () => AuthRoute,
 } as any)
 const AuthMfaRoute = AuthMfaRouteImport.update({
   id: '/mfa',
@@ -74,10 +74,31 @@ const AuthRecoveryRoute = AuthRecoveryRouteImport.update({
   path: '/recovery',
   getParentRoute: () => AuthRoute,
 } as any)
-const WorkspaceChatFolderRoute = WorkspaceChatFolderRouteImport.update({
-  id: '/chat_/$folder',
-  path: '/chat/$folder',
-  getParentRoute: () => WorkspaceRoute,
+const MockupIndexRoute = MockupIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => MockupRoute,
+} as any)
+const MockupIntegrationsRoute = MockupIntegrationsRouteImport.update({
+  id: '/integrations',
+  path: '/integrations',
+  getParentRoute: () => MockupRoute,
+} as any)
+const SpaceChatChatIdRoute = SpaceChatChatIdRouteImport.update({
+  id: '/chat/$chatId',
+  path: '/chat/$chatId',
+  getParentRoute: () => SpaceRoute,
+} as any)
+const SpaceDocumentsDocumentIdRoute =
+  SpaceDocumentsDocumentIdRouteImport.update({
+    id: '/documents/$documentId',
+    path: '/documents/$documentId',
+    getParentRoute: () => SpaceRoute,
+  } as any)
+const SpaceDocumentsCreateRoute = SpaceDocumentsCreateRouteImport.update({
+  id: '/documents/create',
+  path: '/documents/create',
+  getParentRoute: () => SpaceRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
@@ -124,158 +145,197 @@ const AuthVerifySuccessRoute = AuthVerifySuccessRouteImport.update({
   path: '/verify/success',
   getParentRoute: () => AuthRoute,
 } as any)
-const WorkspaceFolderFolderChar123TopicChar125Route =
-  WorkspaceFolderFolderChar123TopicChar125RouteImport.update({
-    id: '/folder/$folder/{-$topic}',
-    path: '/folder/$folder/{-$topic}',
-    getParentRoute: () => WorkspaceRoute,
+const MockupChatChatIdRoute = MockupChatChatIdRouteImport.update({
+  id: '/chat/$chatId',
+  path: '/chat/$chatId',
+  getParentRoute: () => MockupRoute,
+} as any)
+const MockupDocumentsDocumentIdRoute =
+  MockupDocumentsDocumentIdRouteImport.update({
+    id: '/documents/$documentId',
+    path: '/documents/$documentId',
+    getParentRoute: () => MockupRoute,
   } as any)
+const MockupDocumentsCreateRoute = MockupDocumentsCreateRouteImport.update({
+  id: '/documents/create',
+  path: '/documents/create',
+  getParentRoute: () => MockupRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof WorkspaceIndexRoute
+  '/': typeof SpaceIndexRoute
   '/auth': typeof AuthRouteWithChildren
-  '/chat': typeof WorkspaceChatRoute
-  '/deadlines': typeof WorkspaceDeadlinesRoute
-  '/processing': typeof WorkspaceProcessingRoute
-  '/upload': typeof WorkspaceUploadRoute
+  '/mockup': typeof MockupRouteWithChildren
+  '/integrations': typeof SpaceIntegrationsRoute
+  '/auth/create-space': typeof AuthCreateSpaceRoute
   '/auth/mfa': typeof AuthMfaRouteWithChildren
   '/auth/recovery': typeof AuthRecoveryRoute
-  '/chat/$folder': typeof WorkspaceChatFolderRoute
+  '/mockup/integrations': typeof MockupIntegrationsRoute
+  '/mockup/': typeof MockupIndexRoute
+  '/chat/$chatId': typeof SpaceChatChatIdRoute
+  '/documents/$documentId': typeof SpaceDocumentsDocumentIdRoute
+  '/documents/create': typeof SpaceDocumentsCreateRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/auth/login/email': typeof AuthLoginEmailRoute
   '/auth/mfa/setup': typeof AuthMfaSetupRoute
   '/auth/mfa/verify': typeof AuthMfaVerifyRoute
   '/auth/register/email': typeof AuthRegisterEmailRoute
   '/auth/verify/success': typeof AuthVerifySuccessRoute
+  '/mockup/chat/$chatId': typeof MockupChatChatIdRoute
+  '/mockup/documents/$documentId': typeof MockupDocumentsDocumentIdRoute
+  '/mockup/documents/create': typeof MockupDocumentsCreateRoute
   '/auth/login/': typeof AuthLoginIndexRoute
   '/auth/register/': typeof AuthRegisterIndexRoute
   '/auth/verify/': typeof AuthVerifyIndexRoute
-  '/folder/$folder/{-$topic}': typeof WorkspaceFolderFolderChar123TopicChar125Route
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRouteWithChildren
-  '/chat': typeof WorkspaceChatRoute
-  '/deadlines': typeof WorkspaceDeadlinesRoute
-  '/processing': typeof WorkspaceProcessingRoute
-  '/upload': typeof WorkspaceUploadRoute
+  '/integrations': typeof SpaceIntegrationsRoute
+  '/auth/create-space': typeof AuthCreateSpaceRoute
   '/auth/mfa': typeof AuthMfaRouteWithChildren
   '/auth/recovery': typeof AuthRecoveryRoute
-  '/': typeof WorkspaceIndexRoute
-  '/chat/$folder': typeof WorkspaceChatFolderRoute
+  '/mockup/integrations': typeof MockupIntegrationsRoute
+  '/': typeof SpaceIndexRoute
+  '/mockup': typeof MockupIndexRoute
+  '/chat/$chatId': typeof SpaceChatChatIdRoute
+  '/documents/$documentId': typeof SpaceDocumentsDocumentIdRoute
+  '/documents/create': typeof SpaceDocumentsCreateRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/auth/login/email': typeof AuthLoginEmailRoute
   '/auth/mfa/setup': typeof AuthMfaSetupRoute
   '/auth/mfa/verify': typeof AuthMfaVerifyRoute
   '/auth/register/email': typeof AuthRegisterEmailRoute
   '/auth/verify/success': typeof AuthVerifySuccessRoute
+  '/mockup/chat/$chatId': typeof MockupChatChatIdRoute
+  '/mockup/documents/$documentId': typeof MockupDocumentsDocumentIdRoute
+  '/mockup/documents/create': typeof MockupDocumentsCreateRoute
   '/auth/login': typeof AuthLoginIndexRoute
   '/auth/register': typeof AuthRegisterIndexRoute
   '/auth/verify': typeof AuthVerifyIndexRoute
-  '/folder/$folder/{-$topic}': typeof WorkspaceFolderFolderChar123TopicChar125Route
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/_workspace': typeof WorkspaceRouteWithChildren
+  '/_space': typeof SpaceRouteWithChildren
   '/auth': typeof AuthRouteWithChildren
-  '/_workspace/chat': typeof WorkspaceChatRoute
-  '/_workspace/deadlines': typeof WorkspaceDeadlinesRoute
-  '/_workspace/processing': typeof WorkspaceProcessingRoute
-  '/_workspace/upload': typeof WorkspaceUploadRoute
+  '/mockup': typeof MockupRouteWithChildren
+  '/_space/integrations': typeof SpaceIntegrationsRoute
+  '/auth/create-space': typeof AuthCreateSpaceRoute
   '/auth/mfa': typeof AuthMfaRouteWithChildren
   '/auth/recovery': typeof AuthRecoveryRoute
-  '/_workspace/': typeof WorkspaceIndexRoute
-  '/_workspace/chat_/$folder': typeof WorkspaceChatFolderRoute
+  '/mockup/integrations': typeof MockupIntegrationsRoute
+  '/_space/': typeof SpaceIndexRoute
+  '/mockup/': typeof MockupIndexRoute
+  '/_space/chat/$chatId': typeof SpaceChatChatIdRoute
+  '/_space/documents/$documentId': typeof SpaceDocumentsDocumentIdRoute
+  '/_space/documents/create': typeof SpaceDocumentsCreateRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/auth/login/email': typeof AuthLoginEmailRoute
   '/auth/mfa/setup': typeof AuthMfaSetupRoute
   '/auth/mfa/verify': typeof AuthMfaVerifyRoute
   '/auth/register/email': typeof AuthRegisterEmailRoute
   '/auth/verify/success': typeof AuthVerifySuccessRoute
+  '/mockup/chat/$chatId': typeof MockupChatChatIdRoute
+  '/mockup/documents/$documentId': typeof MockupDocumentsDocumentIdRoute
+  '/mockup/documents/create': typeof MockupDocumentsCreateRoute
   '/auth/login/': typeof AuthLoginIndexRoute
   '/auth/register/': typeof AuthRegisterIndexRoute
   '/auth/verify/': typeof AuthVerifyIndexRoute
-  '/_workspace/folder/$folder/{-$topic}': typeof WorkspaceFolderFolderChar123TopicChar125Route
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/auth'
-    | '/chat'
-    | '/deadlines'
-    | '/processing'
-    | '/upload'
+    | '/mockup'
+    | '/integrations'
+    | '/auth/create-space'
     | '/auth/mfa'
     | '/auth/recovery'
-    | '/chat/$folder'
+    | '/mockup/integrations'
+    | '/mockup/'
+    | '/chat/$chatId'
+    | '/documents/$documentId'
+    | '/documents/create'
     | '/api/auth/$'
     | '/auth/login/email'
     | '/auth/mfa/setup'
     | '/auth/mfa/verify'
     | '/auth/register/email'
     | '/auth/verify/success'
+    | '/mockup/chat/$chatId'
+    | '/mockup/documents/$documentId'
+    | '/mockup/documents/create'
     | '/auth/login/'
     | '/auth/register/'
     | '/auth/verify/'
-    | '/folder/$folder/{-$topic}'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth'
-    | '/chat'
-    | '/deadlines'
-    | '/processing'
-    | '/upload'
+    | '/integrations'
+    | '/auth/create-space'
     | '/auth/mfa'
     | '/auth/recovery'
+    | '/mockup/integrations'
     | '/'
-    | '/chat/$folder'
+    | '/mockup'
+    | '/chat/$chatId'
+    | '/documents/$documentId'
+    | '/documents/create'
     | '/api/auth/$'
     | '/auth/login/email'
     | '/auth/mfa/setup'
     | '/auth/mfa/verify'
     | '/auth/register/email'
     | '/auth/verify/success'
+    | '/mockup/chat/$chatId'
+    | '/mockup/documents/$documentId'
+    | '/mockup/documents/create'
     | '/auth/login'
     | '/auth/register'
     | '/auth/verify'
-    | '/folder/$folder/{-$topic}'
   id:
     | '__root__'
-    | '/_workspace'
+    | '/_space'
     | '/auth'
-    | '/_workspace/chat'
-    | '/_workspace/deadlines'
-    | '/_workspace/processing'
-    | '/_workspace/upload'
+    | '/mockup'
+    | '/_space/integrations'
+    | '/auth/create-space'
     | '/auth/mfa'
     | '/auth/recovery'
-    | '/_workspace/'
-    | '/_workspace/chat_/$folder'
+    | '/mockup/integrations'
+    | '/_space/'
+    | '/mockup/'
+    | '/_space/chat/$chatId'
+    | '/_space/documents/$documentId'
+    | '/_space/documents/create'
     | '/api/auth/$'
     | '/auth/login/email'
     | '/auth/mfa/setup'
     | '/auth/mfa/verify'
     | '/auth/register/email'
     | '/auth/verify/success'
+    | '/mockup/chat/$chatId'
+    | '/mockup/documents/$documentId'
+    | '/mockup/documents/create'
     | '/auth/login/'
     | '/auth/register/'
     | '/auth/verify/'
-    | '/_workspace/folder/$folder/{-$topic}'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  WorkspaceRoute: typeof WorkspaceRouteWithChildren
+  SpaceRoute: typeof SpaceRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
+  MockupRoute: typeof MockupRouteWithChildren
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/_workspace': {
-      id: '/_workspace'
+    '/_space': {
+      id: '/_space'
       path: ''
       fullPath: '/'
-      preLoaderRoute: typeof WorkspaceRouteImport
+      preLoaderRoute: typeof SpaceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -285,40 +345,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_workspace/': {
-      id: '/_workspace/'
+    '/mockup': {
+      id: '/mockup'
+      path: '/mockup'
+      fullPath: '/mockup'
+      preLoaderRoute: typeof MockupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_space/': {
+      id: '/_space/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof WorkspaceIndexRouteImport
-      parentRoute: typeof WorkspaceRoute
+      preLoaderRoute: typeof SpaceIndexRouteImport
+      parentRoute: typeof SpaceRoute
     }
-    '/_workspace/chat': {
-      id: '/_workspace/chat'
-      path: '/chat'
-      fullPath: '/chat'
-      preLoaderRoute: typeof WorkspaceChatRouteImport
-      parentRoute: typeof WorkspaceRoute
+    '/_space/integrations': {
+      id: '/_space/integrations'
+      path: '/integrations'
+      fullPath: '/integrations'
+      preLoaderRoute: typeof SpaceIntegrationsRouteImport
+      parentRoute: typeof SpaceRoute
     }
-    '/_workspace/deadlines': {
-      id: '/_workspace/deadlines'
-      path: '/deadlines'
-      fullPath: '/deadlines'
-      preLoaderRoute: typeof WorkspaceDeadlinesRouteImport
-      parentRoute: typeof WorkspaceRoute
-    }
-    '/_workspace/processing': {
-      id: '/_workspace/processing'
-      path: '/processing'
-      fullPath: '/processing'
-      preLoaderRoute: typeof WorkspaceProcessingRouteImport
-      parentRoute: typeof WorkspaceRoute
-    }
-    '/_workspace/upload': {
-      id: '/_workspace/upload'
-      path: '/upload'
-      fullPath: '/upload'
-      preLoaderRoute: typeof WorkspaceUploadRouteImport
-      parentRoute: typeof WorkspaceRoute
+    '/auth/create-space': {
+      id: '/auth/create-space'
+      path: '/create-space'
+      fullPath: '/auth/create-space'
+      preLoaderRoute: typeof AuthCreateSpaceRouteImport
+      parentRoute: typeof AuthRoute
     }
     '/auth/mfa': {
       id: '/auth/mfa'
@@ -334,12 +387,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRecoveryRouteImport
       parentRoute: typeof AuthRoute
     }
-    '/_workspace/chat_/$folder': {
-      id: '/_workspace/chat_/$folder'
-      path: '/chat/$folder'
-      fullPath: '/chat/$folder'
-      preLoaderRoute: typeof WorkspaceChatFolderRouteImport
-      parentRoute: typeof WorkspaceRoute
+    '/mockup/': {
+      id: '/mockup/'
+      path: '/'
+      fullPath: '/mockup/'
+      preLoaderRoute: typeof MockupIndexRouteImport
+      parentRoute: typeof MockupRoute
+    }
+    '/mockup/integrations': {
+      id: '/mockup/integrations'
+      path: '/integrations'
+      fullPath: '/mockup/integrations'
+      preLoaderRoute: typeof MockupIntegrationsRouteImport
+      parentRoute: typeof MockupRoute
+    }
+    '/_space/chat/$chatId': {
+      id: '/_space/chat/$chatId'
+      path: '/chat/$chatId'
+      fullPath: '/chat/$chatId'
+      preLoaderRoute: typeof SpaceChatChatIdRouteImport
+      parentRoute: typeof SpaceRoute
+    }
+    '/_space/documents/$documentId': {
+      id: '/_space/documents/$documentId'
+      path: '/documents/$documentId'
+      fullPath: '/documents/$documentId'
+      preLoaderRoute: typeof SpaceDocumentsDocumentIdRouteImport
+      parentRoute: typeof SpaceRoute
+    }
+    '/_space/documents/create': {
+      id: '/_space/documents/create'
+      path: '/documents/create'
+      fullPath: '/documents/create'
+      preLoaderRoute: typeof SpaceDocumentsCreateRouteImport
+      parentRoute: typeof SpaceRoute
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -404,40 +485,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthVerifySuccessRouteImport
       parentRoute: typeof AuthRoute
     }
-    '/_workspace/folder/$folder/{-$topic}': {
-      id: '/_workspace/folder/$folder/{-$topic}'
-      path: '/folder/$folder/{-$topic}'
-      fullPath: '/folder/$folder/{-$topic}'
-      preLoaderRoute: typeof WorkspaceFolderFolderChar123TopicChar125RouteImport
-      parentRoute: typeof WorkspaceRoute
+    '/mockup/chat/$chatId': {
+      id: '/mockup/chat/$chatId'
+      path: '/chat/$chatId'
+      fullPath: '/mockup/chat/$chatId'
+      preLoaderRoute: typeof MockupChatChatIdRouteImport
+      parentRoute: typeof MockupRoute
+    }
+    '/mockup/documents/$documentId': {
+      id: '/mockup/documents/$documentId'
+      path: '/documents/$documentId'
+      fullPath: '/mockup/documents/$documentId'
+      preLoaderRoute: typeof MockupDocumentsDocumentIdRouteImport
+      parentRoute: typeof MockupRoute
+    }
+    '/mockup/documents/create': {
+      id: '/mockup/documents/create'
+      path: '/documents/create'
+      fullPath: '/mockup/documents/create'
+      preLoaderRoute: typeof MockupDocumentsCreateRouteImport
+      parentRoute: typeof MockupRoute
     }
   }
 }
 
-interface WorkspaceRouteChildren {
-  WorkspaceChatRoute: typeof WorkspaceChatRoute
-  WorkspaceDeadlinesRoute: typeof WorkspaceDeadlinesRoute
-  WorkspaceProcessingRoute: typeof WorkspaceProcessingRoute
-  WorkspaceUploadRoute: typeof WorkspaceUploadRoute
-  WorkspaceIndexRoute: typeof WorkspaceIndexRoute
-  WorkspaceChatFolderRoute: typeof WorkspaceChatFolderRoute
-  WorkspaceFolderFolderChar123TopicChar125Route: typeof WorkspaceFolderFolderChar123TopicChar125Route
+interface SpaceRouteChildren {
+  SpaceIntegrationsRoute: typeof SpaceIntegrationsRoute
+  SpaceIndexRoute: typeof SpaceIndexRoute
+  SpaceChatChatIdRoute: typeof SpaceChatChatIdRoute
+  SpaceDocumentsDocumentIdRoute: typeof SpaceDocumentsDocumentIdRoute
+  SpaceDocumentsCreateRoute: typeof SpaceDocumentsCreateRoute
 }
 
-const WorkspaceRouteChildren: WorkspaceRouteChildren = {
-  WorkspaceChatRoute: WorkspaceChatRoute,
-  WorkspaceDeadlinesRoute: WorkspaceDeadlinesRoute,
-  WorkspaceProcessingRoute: WorkspaceProcessingRoute,
-  WorkspaceUploadRoute: WorkspaceUploadRoute,
-  WorkspaceIndexRoute: WorkspaceIndexRoute,
-  WorkspaceChatFolderRoute: WorkspaceChatFolderRoute,
-  WorkspaceFolderFolderChar123TopicChar125Route:
-    WorkspaceFolderFolderChar123TopicChar125Route,
+const SpaceRouteChildren: SpaceRouteChildren = {
+  SpaceIntegrationsRoute: SpaceIntegrationsRoute,
+  SpaceIndexRoute: SpaceIndexRoute,
+  SpaceChatChatIdRoute: SpaceChatChatIdRoute,
+  SpaceDocumentsDocumentIdRoute: SpaceDocumentsDocumentIdRoute,
+  SpaceDocumentsCreateRoute: SpaceDocumentsCreateRoute,
 }
 
-const WorkspaceRouteWithChildren = WorkspaceRoute._addFileChildren(
-  WorkspaceRouteChildren,
-)
+const SpaceRouteWithChildren = SpaceRoute._addFileChildren(SpaceRouteChildren)
 
 interface AuthMfaRouteChildren {
   AuthMfaSetupRoute: typeof AuthMfaSetupRoute
@@ -453,6 +541,7 @@ const AuthMfaRouteWithChildren =
   AuthMfaRoute._addFileChildren(AuthMfaRouteChildren)
 
 interface AuthRouteChildren {
+  AuthCreateSpaceRoute: typeof AuthCreateSpaceRoute
   AuthMfaRoute: typeof AuthMfaRouteWithChildren
   AuthRecoveryRoute: typeof AuthRecoveryRoute
   AuthLoginEmailRoute: typeof AuthLoginEmailRoute
@@ -464,6 +553,7 @@ interface AuthRouteChildren {
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
+  AuthCreateSpaceRoute: AuthCreateSpaceRoute,
   AuthMfaRoute: AuthMfaRouteWithChildren,
   AuthRecoveryRoute: AuthRecoveryRoute,
   AuthLoginEmailRoute: AuthLoginEmailRoute,
@@ -476,9 +566,29 @@ const AuthRouteChildren: AuthRouteChildren = {
 
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
+interface MockupRouteChildren {
+  MockupIntegrationsRoute: typeof MockupIntegrationsRoute
+  MockupIndexRoute: typeof MockupIndexRoute
+  MockupChatChatIdRoute: typeof MockupChatChatIdRoute
+  MockupDocumentsDocumentIdRoute: typeof MockupDocumentsDocumentIdRoute
+  MockupDocumentsCreateRoute: typeof MockupDocumentsCreateRoute
+}
+
+const MockupRouteChildren: MockupRouteChildren = {
+  MockupIntegrationsRoute: MockupIntegrationsRoute,
+  MockupIndexRoute: MockupIndexRoute,
+  MockupChatChatIdRoute: MockupChatChatIdRoute,
+  MockupDocumentsDocumentIdRoute: MockupDocumentsDocumentIdRoute,
+  MockupDocumentsCreateRoute: MockupDocumentsCreateRoute,
+}
+
+const MockupRouteWithChildren =
+  MockupRoute._addFileChildren(MockupRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  WorkspaceRoute: WorkspaceRouteWithChildren,
+  SpaceRoute: SpaceRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,
+  MockupRoute: MockupRouteWithChildren,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

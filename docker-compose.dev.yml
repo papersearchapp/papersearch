@@ -1,34 +1,24 @@
-name: papersearch-dev
+name: pilot-dev
 services:
-  clickstack:
-    extends: { file: docker/services.yml, service: clickstack }
-    networks: [ telemetry, clickstack-ui ]
-    ports: [ "127.0.0.1:14318:4318" ]
-  migrate:
-    profiles: [ processing ]
-    build: { context: ., dockerfile: docker/api.Dockerfile }
-    environment:
-      DATABASE_URL: postgres://papersearch:${POSTGRES_PASSWORD:?}@postgres:5432/papersearch
-    command: [ "bun", "packages/db/src/migrate.ts" ]
-    depends_on:
-      postgres: { condition: service_healthy }
   postgres:
-    extends: { file: docker/services.yml, service: postgres }
-    ports: [ "127.0.0.1:55439:5432" ]
+    image: postgres:19.0-alpine
+    environment:
+      POSTGRES_USER: papersearch
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    ports: ["127.0.0.1:55439:5432"]
+    volumes: [pg:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "papersearch"]
+      interval: 5s
+      retries: 20
   redis:
-    extends: { file: docker/services.yml, service: redis }
-    ports: [ "127.0.0.1:56389:6379" ]
-  minio:
-    extends: { file: docker/services.yml, service: minio }
-    ports: [ "127.0.0.1:59009:9000" ]
-  bucket:
-    extends: { file: docker/services.yml, service: bucket }
+    image: redis:8.2.3-alpine
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    ports: ["127.0.0.1:56389:6379"]
+    volumes: [redis:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
 volumes:
-  clickhouse:
-  clickstack-db:
   pg:
-  jobs:
-  objects:
-networks:
-  telemetry: { internal: true }
-  clickstack-ui:
+  redis:

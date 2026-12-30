@@ -12,11 +12,9 @@ test("uses the first supported language in device preference order", () => {
   const german = { languageCode: "de" };
   const english = { languageCode: "en" };
   expect<string>(
-    messagesFor([{ languageCode: "fr" }, german, english]).documents({})
-  ).toBe("Dokumente");
-  expect<string>(messagesFor([english, german]).documents({})).toBe(
-    "Documents"
-  );
+    messagesFor([{ languageCode: "fr" }, german, english]).settings({})
+  ).toBe("Einstellungen");
+  expect<string>(messagesFor([english, german]).settings({})).toBe("Settings");
 });
 
 test("falls back to English without a supported language", () => {

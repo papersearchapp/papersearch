@@ -33,7 +33,7 @@ test("web config rejects unsafe origins and incomplete mail settings", () => {
 
 test("verification requires a configured sender and SMTP relay", () => {
   const values = {
-    PUBLIC_URL: "https://library.example.org",
+    PUBLIC_URL: "https://pilot.example.org",
     AUTH_SECRET: "x".repeat(32),
     EMAIL_VERIFICATION: "true",
   };

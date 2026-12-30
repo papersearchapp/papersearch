@@ -1,12 +1,7 @@
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
-import {
-  AuthenticationUnavailable,
-  Identity,
-  identityFailure,
-  requiresEnrollment,
-} from "@papersearch/auth";
-import { RateLimit } from "@papersearch/ratelimit";
+import { AuthenticationUnavailable, Identity } from "@pilot/auth";
+import { RateLimit } from "@pilot/ratelimit";
 import { redirect } from "@tanstack/react-router";
 import { createMiddleware } from "@tanstack/react-start";
 import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
@@ -14,64 +9,68 @@ import { Effect } from "effect";
 import { z } from "zod";
 import { AuthenticationRateLimited } from "@/error";
 import { runtime } from "./runtime.server";
+import { requireSession } from "./session.server";
+import { checkWorkspace } from "./space.server";
 
-// Enrollment must be reachable before a required factor has been set up.
-export const verifiedMiddleware = createMiddleware({ type: "function" }).server(
-  async ({ next }) => {
+function sessionMiddleware(mode: "account" | "verified") {
+  return createMiddleware({ type: "function" }).server(async ({ next }) => {
     const request = getRequest();
 
     setResponseHeader("Cache-Control", "private, no-store");
 
-    const { identity, result } = await runtime.runPromise(
-      Effect.gen(function* () {
-        const service = yield* Identity;
-        const lookup = yield* Effect.result(
-          service.lookupSession(request.headers)
-        );
-
-        return { identity: service, result: lookup };
-      }),
+    const result = await runtime.runPromise(
+      Effect.result(requireSession(request.headers, mode)),
       { signal: request.signal }
     );
 
-    if (result._tag === "Failure") {
-      throw new Response("Session unavailable", { status: 503 });
+    if (result._tag === "Success") {
+      return next({ context: result.success });
     }
 
-    const { user, session } = result.success;
+    switch (result.failure._tag) {
+      case "InvalidCredentials":
+        throw redirect({ to: "/auth/login", search: { failed: undefined } });
+      case "UserNotVerified":
+        throw redirect({ to: "/auth/verify" });
+      case "MfaRequired":
+        throw redirect({ to: "/auth/mfa/setup" });
+      default:
+        throw new Response("Session unavailable", { status: 503 });
+    }
+  });
+}
 
-    if (!(user && session)) {
-      throw redirect({ to: "/auth/login", search: { failed: undefined } });
+export const verifiedMiddleware = sessionMiddleware("verified");
+export const authMiddleware = sessionMiddleware("account");
+
+export const spaceMiddleware = createMiddleware({ type: "function" })
+  .middleware([authMiddleware])
+  .validator(z.looseObject({ spaceId: z.uuid() }))
+  .server(async ({ context, data, next }) => {
+    const request = getRequest();
+
+    const result = await runtime.runPromise(
+      Effect.result(
+        checkWorkspace({ spaceId: data.spaceId, userId: context.user.id })
+      ),
+      { signal: request.signal }
+    );
+
+    if (result._tag === "Success") {
+      return next({ context: { space: result.success } });
     }
 
-    if (identityFailure(user, identity)) {
-      throw redirect({ to: "/auth/verify" });
+    if (result.failure._tag === "WorkspaceNotFoundError") {
+      throw new Response("Space not found", { status: 404 });
     }
 
-    return next({
-      context: {
-        user,
-        session,
-        needsEnrollment: requiresEnrollment(user, identity.mfa),
-      },
-    });
-  }
-);
-
-export const authMiddleware = createMiddleware({ type: "function" })
-  .middleware([verifiedMiddleware])
-  .server(({ context, next }) => {
-    if (context.needsEnrollment) {
-      throw redirect({ to: "/auth/mfa/setup" });
-    }
-
-    return next();
+    throw new Response("Space unavailable", { status: 503 });
   });
 
 const limits = {
   login: [5, 60],
   register: [5, 300],
-  google: [10, 60],
+  social: [10, 60],
   verifyEmail: [10, 60],
   requestReset: [3, 300],
   reset: [5, 300],
@@ -80,19 +79,14 @@ const limits = {
   disable: [5, 300],
   regenerate: [5, 300],
 
-  // Workspace operations
-  createWorkspace: [5, 60],
-  inviteMember: [10, 60],
-  joinWorkspace: [10, 60],
-  listMembers: [10, 60],
-
   // Document operations
-  // Active uploads poll the list once per second.
-  listDocuments: [120, 60],
-  documentDetails: [120, 60],
-  uploadDocument: [30, 60],
-  retryDocument: [30, 60],
-  deleteDocument: [30, 60],
+  uploadAttachment: [10, 60],
+  listDocuments: [10, 60],
+  createChat: [10, 60],
+  reply: [15, 60],
+  createDocument: [10, 60],
+  editDocument: [10, 60],
+  removeDocument: [10, 60],
 } as const;
 
 const account = z.object({ email: z.string().trim().min(1).max(254) });

@@ -1,4 +1,4 @@
-import { httpRequest } from "@papersearch/telemetry";
+import { httpRequest } from "@pilot/telemetry";
 import type { Register } from "@tanstack/react-router";
 import {
   createServerEntry,

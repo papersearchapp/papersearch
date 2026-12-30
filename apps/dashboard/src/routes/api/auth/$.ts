@@ -1,4 +1,4 @@
-import { Identity } from "@papersearch/auth";
+import { Identity } from "@pilot/auth";
 import { createFileRoute } from "@tanstack/react-router";
 import { Config, Effect } from "effect";
 import { runtime } from "../../../lib/runtime.server";
@@ -46,19 +46,27 @@ async function limitBody(request: Request, limit: number) {
 }
 
 const handleAuth = Effect.fn("Dashboard.auth")(function* (request: Request) {
-  const { origin, auth, trustProxy } = yield* Identity;
+  const { origin, auth, trustProxy, providers } = yield* Identity;
+  const path = new URL(request.url).pathname;
+  const appleCallback =
+    providers.includes("apple") && path === "/api/auth/callback/apple";
   const from = request.headers.get("origin");
 
   const browser = Boolean(
     from ||
       request.headers.has("sec-fetch-site") ||
-      !request.headers.has("x-papersearch-native")
+      !request.headers.has("x-pilot-native")
   );
+
+  const applePost =
+    appleCallback &&
+    request.method === "POST" &&
+    from === "https://appleid.apple.com";
 
   // Reject mismatched origins to reduce CSRF risk. Only cookie-free native
   // POSTs may omit Origin. Redirects can arrive as GETs without Origin.
   if (
-    (from && from !== origin) ||
+    (from && from !== origin && !applePost) ||
     (request.method !== "GET" &&
       !from &&
       (browser || request.headers.has("cookie")))
@@ -82,12 +90,12 @@ const handleAuth = Effect.fn("Dashboard.auth")(function* (request: Request) {
 
   // Browser actions go through server functions. Expose only redirects and
   // the signed bearer client's credential endpoints on the raw HTTP surface.
-  const path = new URL(request.url).pathname;
-
   const callback =
-    request.method === "GET" &&
-    (path === "/api/auth/callback/google" ||
-      /^\/api\/auth\/reset-password\/[^/]+$/u.test(path));
+    applePost ||
+    (request.method === "GET" &&
+      (appleCallback ||
+        path === "/api/auth/callback/google" ||
+        /^\/api\/auth\/reset-password\/[^/]+$/u.test(path)));
 
   const native =
     !browser &&
@@ -107,14 +115,14 @@ const handleAuth = Effect.fn("Dashboard.auth")(function* (request: Request) {
   }
 
   const clean = new Headers(bounded.headers);
-  clean.delete("x-papersearch-client-ip");
+  clean.delete("x-pilot-client-ip");
 
   if (browser) {
     clean.delete("authorization");
   }
 
   if (!trustProxy) {
-    clean.set("x-papersearch-client-ip", "127.0.0.1");
+    clean.set("x-pilot-client-ip", "127.0.0.1");
   }
 
   const response = yield* Effect.tryPromise(() =>

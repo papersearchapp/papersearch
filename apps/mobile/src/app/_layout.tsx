@@ -22,6 +22,7 @@ import {
   savePreference,
 } from "../libs/appearance";
 import { useMessages } from "../libs/locale";
+import { endSession, restoreSession, SignOutContext } from "../libs/session";
 
 export default function RootLayout() {
   const m = useMessages();
@@ -43,6 +44,28 @@ export default function RootLayout() {
   useLayoutEffect(() => {
     Appearance.setColorScheme(preference);
   }, [preference]);
+
+  async function signOut() {
+    const result = await Effect.runPromise(
+      Effect.result(
+        Effect.gen(function* () {
+          const token = yield* restoreSession;
+
+          yield* endSession(token ?? undefined);
+        })
+      )
+    );
+
+    if (Result.isFailure(result)) {
+      Alert.alert(
+        result.failure._tag === "SessionCleanupFailed"
+          ? result.failure.message
+          : m.session_cleanup_failed({})
+      );
+    }
+
+    setReady(false);
+  }
 
   function select(next: AppearancePreference) {
     setPreference(next);
@@ -73,48 +96,48 @@ export default function RootLayout() {
       <ThemeProvider value={theme}>
         <StatusBar barStyle={dark ? "light-content" : "dark-content"} />
         {ready ? (
-          <Stack
-            screenOptions={{
-              headerTransparent: ios,
-              headerTitleAlign: "center",
-              headerTintColor: theme.colors.text,
-              headerShadowVisible: false,
-              headerStyle: {
-                backgroundColor: ios ? "transparent" : theme.colors.background,
-              },
-              scrollEdgeEffects: { top: "soft" },
-              headerBlurEffect:
-                ios && Number.parseInt(String(Platform.Version), 10) < 26
-                  ? "systemChromeMaterial"
-                  : undefined,
-              headerBackButtonDisplayMode: "minimal",
-            }}
-          >
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen
-              name="settings"
-              options={{
-                title: m.settings({}),
+          <SignOutContext value={signOut}>
+            <Stack
+              screenOptions={{
+                headerTransparent: ios,
+                headerTitleAlign: "center",
+                headerTintColor: theme.colors.text,
+                headerShadowVisible: false,
+                headerStyle: {
+                  backgroundColor: ios
+                    ? "transparent"
+                    : theme.colors.background,
+                },
+                scrollEdgeEffects: { top: "soft" },
+                headerBlurEffect:
+                  ios && Number.parseInt(String(Platform.Version), 10) < 26
+                    ? "systemChromeMaterial"
+                    : undefined,
+                headerBackButtonDisplayMode: "minimal",
               }}
-            />
-            <Stack.Screen
-              name="server"
-              options={{ title: m.server_connection({}) }}
-            />
-            <Stack.Screen name="privacy" options={{ title: m.privacy({}) }} />
-            <Stack.Screen
-              name="notifications"
-              options={{ title: m.notifications({}) }}
-            />
-            <Stack.Screen
-              name="appearance"
-              options={{ title: m.appearance({}) }}
-            />
-            <Stack.Screen
-              name="libraries"
-              options={{ title: m.libraries({}) }}
-            />
-          </Stack>
+            >
+              <Stack.Screen
+                name="index"
+                options={{
+                  title: m.settings({}),
+                }}
+              />
+
+              <Stack.Screen name="privacy" options={{ title: m.privacy({}) }} />
+              <Stack.Screen
+                name="notifications"
+                options={{ title: m.notifications({}) }}
+              />
+              <Stack.Screen
+                name="appearance"
+                options={{ title: m.appearance({}) }}
+              />
+              <Stack.Screen
+                name="libraries"
+                options={{ title: m.libraries({}) }}
+              />
+            </Stack>
+          </SignOutContext>
         ) : (
           <Onboarding onFinish={() => setReady(true)} />
         )}

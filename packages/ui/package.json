@@ -1,10 +1,9 @@
 {
-  "name": "@papersearch/ui",
+  "name": "@pilot/ui",
   "private": true,
   "type": "module",
   "exports": {
     ".": "./src/index.tsx",
-    "./Brand.astro": "./src/Brand.astro",
     "./locale-cookie": "./src/locale-cookie.ts",
     "./site-theme": "./src/site-theme.ts"
   },

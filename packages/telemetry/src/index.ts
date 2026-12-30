@@ -47,7 +47,7 @@ const localLogger = Logger.layer([
   }),
 ]);
 
-type Service = "api" | "dashboard" | "worker";
+type Service = "dashboard";
 
 export const telemetry = (service: Service) =>
   Layer.unwrap(
@@ -86,7 +86,7 @@ export const telemetry = (service: Service) =>
         timeoutMillis: 2000,
       });
 
-      const serviceName = `papersearch-${service}`;
+      const serviceName = `pilot-${service}`;
       const resource = Resource.layer({ serviceName });
       const logs = OtelLogger.layer({ mergeWithExisting: false }).pipe(
         Layer.provide(
@@ -122,11 +122,10 @@ export const telemetry = (service: Service) =>
                 meters.shutdown({ timeoutMillis: 3000 })
               ).pipe(Effect.ignore)
           );
-          const meter = provider.getMeter("papersearch");
-          const duration = meter.createHistogram(
-            "papersearch.operation.duration",
-            { unit: "ms" }
-          );
+          const meter = provider.getMeter("pilot");
+          const duration = meter.createHistogram("pilot.operation.duration", {
+            unit: "ms",
+          });
           const batch = new BatchSpanProcessor({
             exporter: new OTLPTraceExporter(options("traces")),
             scheduledDelayMillis: 2000,

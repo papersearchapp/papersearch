@@ -121,9 +121,8 @@ export const authRelations = (r: SchemaRelations) => ({
   },
   user: {
     sessions: r.many.session(),
+    memberships: r.many.member(),
     accounts: r.many.account(),
     twoFactor: r.one.twoFactor(),
-    ownedSpaces: r.many.spaces(),
-    memberships: r.many.members(),
   },
 });

@@ -1,5 +1,5 @@
 {
-  "name": "@papersearch/auth",
+  "name": "@pilot/auth",
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",
@@ -9,10 +9,10 @@
     "typecheck": "effect-tsgo tsc --noEmit"
   },
   "dependencies": {
-    "@papersearch/db": "workspace:*",
-    "@papersearch/emails": "workspace:*",
-    "@papersearch/mail": "workspace:*",
-    "@papersearch/telemetry": "workspace:*",
+    "@pilot/db": "workspace:*",
+    "@pilot/emails": "workspace:*",
+    "@pilot/mail": "workspace:*",
+    "@pilot/telemetry": "workspace:*",
     "better-auth": "1.7.30",
     "effect": "4.2.1"
   }

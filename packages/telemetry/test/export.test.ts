@@ -26,16 +26,16 @@ test("TELEMETRY=false disables logging and tracing even with a valid collector",
     CLICKSTACK_API_KEY: "a".repeat(64),
   });
   const runtime = ManagedRuntime.make(
-    telemetry("api").pipe(
+    telemetry("dashboard").pipe(
       Layer.provide(Layer.succeed(ConfigProvider.ConfigProvider, config))
     )
   );
 
   try {
     const response = await runtime.runPromise(
-      httpRequest("Api.request", "GET", "/api/home", async () => {
+      httpRequest("Dashboard.request", "GET", "/auth/login", async () => {
         await runtime.runPromise(
-          Effect.logWarning("Job rejected").pipe(withinRequest)
+          Effect.logWarning("Request rejected").pipe(withinRequest)
         );
         return new Response(null, { status: 204 });
       })
@@ -72,20 +72,20 @@ test("only reviewed fields reach OTLP, including failures, logs and metrics", as
     CLICKSTACK_API_KEY: key,
   });
   const runtime = ManagedRuntime.make(
-    telemetry("api").pipe(
+    telemetry("dashboard").pipe(
       Layer.provide(Layer.succeed(ConfigProvider.ConfigProvider, config))
     )
   );
 
   try {
     await runtime.runPromise(
-      httpRequest("Api.request", "GET", "/api/home", async () => {
+      httpRequest("Dashboard.request", "GET", "/auth/login", async () => {
         await runtime.runPromise(
           Effect.gen(function* () {
             yield* Effect.logInfo("auth.login_failed");
             yield* Effect.logError(marker);
             yield* Effect.logWarning(
-              "Job rejected",
+              "Request rejected",
               Cause.fail(new Error(marker))
             ).pipe(
               Effect.annotateLogs({
@@ -107,7 +107,7 @@ test("only reviewed fields reach OTLP, including failures, logs and metrics", as
               })
             );
             yield* Effect.fail(new Error(marker)).pipe(
-              Effect.withSpan("Storage.get", {
+              Effect.withSpan("Database.transaction", {
                 attributes: { secret: marker, "http.route": marker },
               }),
               Effect.ignore
@@ -124,7 +124,7 @@ test("only reviewed fields reach OTLP, including failures, logs and metrics", as
 
   expect(payloads.size).toBe(3);
   for (const body of payloads.values()) {
-    expect(body).toContain("papersearch-api");
+    expect(body).toContain("pilot-dashboard");
     expect(body).not.toContain(marker);
     expect(body).not.toContain(key);
     expect(body).not.toContain("exception.");
@@ -133,7 +133,7 @@ test("only reviewed fields reach OTLP, including failures, logs and metrics", as
   const logs = payloads.get("/v1/logs") ?? "";
   const traces = payloads.get("/v1/traces") ?? "";
   expect(logs).toContain("Request failed");
-  expect(logs).toContain("Job rejected");
+  expect(logs).toContain("Request rejected");
   expect(logs).toContain("auth.login_failed");
   for (const payload of [traces, payloads.get("/v1/metrics")]) {
     expect(payload).toContain("Auth/VerifyFactor");
@@ -141,12 +141,10 @@ test("only reviewed fields reach OTLP, including failures, logs and metrics", as
     expect(payload).toContain("authenticated");
   }
 
-  expect(traces).toContain("Storage.get");
-  expect(traces).toContain("/api/home");
+  expect(traces).toContain("Database.transaction");
+  expect(traces).toContain("/auth/login");
   expect(traces).toContain("http.response.status_code");
-  expect(payloads.get("/v1/metrics")).toContain(
-    "papersearch.operation.duration"
-  );
+  expect(payloads.get("/v1/metrics")).toContain("pilot.operation.duration");
   const traceIds = (data: string) =>
     new Set(
       Array.from(

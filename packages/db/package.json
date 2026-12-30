@@ -1,5 +1,5 @@
 {
-  "name": "@papersearch/db",
+  "name": "@pilot/db",
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",
@@ -10,7 +10,6 @@
     "typecheck": "effect-tsgo tsc --noEmit"
   },
   "dependencies": {
-    "@papersearch/contracts": "workspace:*",
     "drizzle-orm": "1.0.0-rc.6",
     "effect": "4.2.1",
     "postgres": "latest"

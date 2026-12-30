@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import type { Message } from "@papersearch/mail";
-import { SmtpTransport } from "@papersearch/mail";
+import type { Message } from "@pilot/mail";
+import { SmtpTransport } from "@pilot/mail";
 import { betterAuth } from "better-auth";
 import { ConfigProvider, Effect, Tracer } from "effect";
 import {
@@ -14,7 +14,7 @@ import {
   verifyUserEmailCode,
 } from "../src";
 
-const origin = "https://library.example.org";
+const origin = "https://pilot.example.org";
 
 for (const enabled of [true, false]) {
   test(`email verification enabled = ${enabled}`, async () => {

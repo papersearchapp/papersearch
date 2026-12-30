@@ -10,7 +10,7 @@ export function socialMfa(factor: ReturnType<typeof twoFactor>) {
     throw new Error("Unsupported Better Auth MFA hooks");
   }
   return {
-    id: "papersearch-social-mfa",
+    id: "pilot-social-mfa",
     hooks: {
       after: [
         {

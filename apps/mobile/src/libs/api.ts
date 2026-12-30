@@ -1,15 +1,11 @@
-import { authFailure } from "@papersearch/contracts";
 import { Config, ConfigProvider, Effect, Schema } from "effect";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import {
   AuthenticationFailed,
-  DocumentBusy,
-  DuplicateDocument,
   Expired,
   InsecureEndpoint,
   RequestFailed,
-  UploadFailed,
 } from "../error";
 import { getMessages } from "./locale";
 
@@ -29,7 +25,7 @@ export const defaultEndpoint = Effect.runSync(
   )
 );
 
-const serverKey = "papersearch.server";
+const serverKey = "pilot.server";
 const savedServer = Effect.try(() => SecureStore.getItem(serverKey)).pipe(
   // Fall back to the configured host if device storage is locked.
   Effect.orElseSucceed(() => null)
@@ -38,10 +34,10 @@ export let endpoint = Effect.runSync(savedServer) ?? defaultEndpoint;
 
 function sessionKey(origin: string) {
   if (origin === defaultEndpoint) {
-    return `papersearch.session.${origin.replace(/[^a-zA-Z0-9._-]/gu, "_")}`;
+    return `pilot.session.${origin.replace(/[^a-zA-Z0-9._-]/gu, "_")}`;
   }
   return (
-    "papersearch.custom." +
+    "pilot.custom." +
     Array.from(origin, (character) =>
       character.charCodeAt(0).toString(16)
     ).join("")
@@ -111,22 +107,21 @@ const checkEndpoint = Effect.gen(function* () {
 export const request = Effect.fn("Mobile.request")(function* (
   path: string,
   token: string,
-  body?: FormData | Record<string, string>
+  body: Record<string, string>
 ) {
   yield* checkEndpoint;
   const tokenKey = key;
-  const form = body instanceof FormData;
   const response = yield* Effect.tryPromise((signal) =>
     fetch(`${endpoint}/api/${path}`, {
-      method: body ? "POST" : "GET",
+      method: "POST",
       signal,
       credentials: "omit",
       headers: {
-        "X-Papersearch-Native": "1",
+        "X-Pilot-Native": "1",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(body && !form ? { "Content-Type": "application/json" } : {}),
+        "Content-Type": "application/json",
       },
-      body: form ? body : JSON.stringify(body),
+      body: JSON.stringify(body),
     })
   );
 
@@ -138,7 +133,7 @@ export const request = Effect.fn("Mobile.request")(function* (
     Effect.orElseSucceed(() => null)
   );
 
-  if (!response.ok && path.startsWith("auth/")) {
+  if (!response.ok) {
     const reason = yield* authFailure(path, response.status, yield* readBody);
     const m = getMessages();
     const messages = {
@@ -155,33 +150,6 @@ export const request = Effect.fn("Mobile.request")(function* (
     );
   }
 
-  if (response.status === 409) {
-    if (
-      Schema.is(Schema.Struct({ error: Schema.Literal("busy") }))(
-        yield* readBody
-      )
-    ) {
-      return yield* Effect.fail(
-        new DocumentBusy({
-          message: getMessages().processing_busy({}),
-        })
-      );
-    }
-    return yield* Effect.fail(
-      new DuplicateDocument({
-        message: getMessages().already_uploaded({}),
-      })
-    );
-  }
-
-  if (!response.ok) {
-    return yield* Effect.fail(
-      new RequestFailed({
-        message: getMessages().account_error({}),
-      })
-    );
-  }
-
   const newToken = response.headers.get("set-auth-token");
   if (newToken && token !== newToken) {
     yield* Effect.tryPromise(() =>
@@ -191,58 +159,49 @@ export const request = Effect.fn("Mobile.request")(function* (
     );
   }
 
-  return { token: newToken, data: (yield* readBody) as unknown };
+  return { token: newToken };
 });
 
-export const uploadDocument = Effect.fn("Mobile.upload")(function* (
+export function authFailureReason(path: string, status: number, code: string) {
+  if (status === 429) {
+    return "tooManyAttempts";
+  }
+
+  if (status >= 500) {
+    return "serviceUnavailable";
+  }
+
+  if (
+    path === "auth/sign-up/email" &&
+    ["USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL", "USER_ALREADY_EXISTS"].includes(
+      code
+    )
+  ) {
+    return "accountExists";
+  }
+
+  if (path === "auth/sign-in/email" && status === 401) {
+    return "invalidLogin";
+  }
+
+  if (code === "PASSWORD_TOO_SHORT" || code === "PASSWORD_TOO_LONG") {
+    return "passwordLength";
+  }
+
+  if (code === "INVALID_EMAIL") {
+    return "invalidEmail";
+  }
+
+  return "failure";
+}
+
+const authFailure = Effect.fn("Auth.failure")(function* (
   path: string,
-  token: string,
-  form: FormData,
-  report: (fraction: number) => void
+  status: number,
+  body: unknown
 ) {
-  yield* checkEndpoint;
-  yield* Effect.callback<void, Expired | DuplicateDocument | UploadFailed>(
-    (resume) => {
-      const xhr = new XMLHttpRequest();
-      xhr.open("POST", `${endpoint}/api/${path}`);
-      xhr.withCredentials = false;
-      xhr.setRequestHeader("X-Papersearch-Native", "1");
-      xhr.setRequestHeader("Authorization", `Bearer ${token}`);
-      const fail = () =>
-        resume(
-          Effect.fail(
-            new UploadFailed({
-              message: getMessages().upload_failed({}),
-            })
-          )
-        );
-      xhr.onerror = fail;
-      xhr.onabort = fail;
-      xhr.ontimeout = fail;
-      xhr.upload.onprogress = (e) => {
-        if (e.lengthComputable && e.total > 0) {
-          report(e.loaded / e.total);
-        }
-      };
-      xhr.onload = () => {
-        if (xhr.status === 401) {
-          resume(Effect.fail(new Expired()));
-        } else if (xhr.status === 409) {
-          resume(
-            Effect.fail(
-              new DuplicateDocument({
-                message: getMessages().already_uploaded({}),
-              })
-            )
-          );
-        } else if (xhr.status >= 200 && xhr.status < 300) {
-          resume(Effect.void);
-        } else {
-          fail();
-        }
-      };
-      xhr.send(form);
-      return Effect.sync(() => xhr.abort());
-    }
-  );
+  const { code } = yield* Schema.decodeUnknownEffect(
+    Schema.Struct({ code: Schema.String })
+  )(body).pipe(Effect.orElseSucceed(() => ({ code: "" })));
+  return authFailureReason(path, status, code);
 });

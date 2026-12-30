@@ -1,4 +1,4 @@
-import { Button } from "@papersearch/ui";
+import { Button } from "@pilot/ui";
 import { Moon, Sun } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
 import { setLocale } from "@/lib/locale";
@@ -68,7 +68,5 @@ export function useTheme() {
 }
 
 export function applyTheme(theme: "dark" | "light") {
-  window.dispatchEvent(
-    new CustomEvent("papersearch:set-theme", { detail: theme })
-  );
+  window.dispatchEvent(new CustomEvent("pilot:set-theme", { detail: theme }));
 }

@@ -1,6 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
 import { createHmac } from "node:crypto";
-import { SmtpTransportLive } from "@papersearch/mail";
+import { SmtpTransportLive } from "@pilot/mail";
 import { betterAuth } from "better-auth";
 import { ConfigProvider, Effect } from "effect";
 import {

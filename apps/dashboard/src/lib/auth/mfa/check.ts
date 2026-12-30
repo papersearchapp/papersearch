@@ -1,4 +1,4 @@
-import { Identity, isMfaSessionFresh } from "@papersearch/auth";
+import { Identity, isMfaSessionFresh } from "@pilot/auth";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { Effect } from "effect";
@@ -14,7 +14,7 @@ export const mfaSettings = createServerFn({ method: "GET" })
     }): Promise<
       ApiResult<{
         hasPassword: boolean;
-        hasGoogle: boolean;
+        providers: ("google" | "apple")[];
         policy: "disabled" | "required" | "optional";
         enabled: boolean;
         email: string;

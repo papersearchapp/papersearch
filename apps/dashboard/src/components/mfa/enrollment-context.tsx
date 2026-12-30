@@ -1,12 +1,11 @@
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode, RefObject } from "react";
 import { createContext, useContext, useRef } from "react";
+import type { MfaSetup } from "@/lib/auth/mfa/setup";
 import { manageMfa } from "@/lib/auth/mfa/setup";
+import { unwrap } from "@/lib/result";
 
-type Enrollment = Extract<
-  Awaited<ReturnType<typeof manageMfa>>,
-  { status: "mfa_verification_required" }
->;
+type Enrollment = Extract<MfaSetup, { status: "mfa_verification_required" }>;
 interface Pending {
   email: string;
   enrollment: Enrollment;
@@ -31,7 +30,9 @@ export function useStartEnrollment() {
   const pending = usePendingEnrollment();
   const navigate = useNavigate();
   return async ({ email, password }: { email: string; password: string }) => {
-    const enrollment = await manageMfa({ data: { action: "setup", password } });
+    const enrollment = await manageMfa({
+      data: { action: "setup", password },
+    }).then(unwrap);
     if (enrollment?.status === "mfa_verification_required") {
       pending.current = { email: email.trim().toLowerCase(), enrollment };
     }

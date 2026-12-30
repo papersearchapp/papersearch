@@ -4,14 +4,17 @@ import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { AuthInput } from "@/components/auth-input";
 import { useStartEnrollment } from "@/components/mfa/enrollment-context";
+import { authFeatures } from "@/lib/auth/features";
 import { credentials, loginEmail } from "@/lib/auth/login";
-import { recoveryEnabled } from "@/lib/auth/recovery";
+import { message, unwrap } from "@/lib/result";
 import { m } from "@/paraglide/messages";
 
 export const Route = createFileRoute("/auth/login/email")({
-  // Recovery is optional. Keep the form usable if session lookup fails.
+  // Recovery is optional. Keep the form usable if feature lookup fails.
   loader: ({ abortController }) =>
-    recoveryEnabled({ signal: abortController.signal }).catch(() => false),
+    authFeatures({ signal: abortController.signal })
+      .then((features) => features.recovery)
+      .catch(() => false),
   component: EmailLogin,
 });
 
@@ -25,10 +28,8 @@ function EmailLogin() {
     onSubmit: async ({ value }) => {
       setError("");
       try {
-        const result = await loginEmail({ data: value });
-        if ("error" in result) {
-          setError(m[`errors.${result.error}`]());
-        } else if (result.status === "email_verification_required") {
+        const result = await loginEmail({ data: value }).then(unwrap);
+        if (result.status === "email_verification_required") {
           location.replace("/auth/verify");
         } else if (result.status === "mfa_required") {
           location.replace("/auth/mfa/verify");
@@ -39,8 +40,8 @@ function EmailLogin() {
         } else {
           setError(m["auth.incomplete"]());
         }
-      } catch {
-        setError(m["errors.failure"]());
+      } catch (cause) {
+        setError(message(cause));
       }
     },
   });

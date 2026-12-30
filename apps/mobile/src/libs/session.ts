@@ -1,6 +1,6 @@
-import { home } from "@papersearch/contracts";
-import { Effect, Result, Schema } from "effect";
+import { Effect, Result } from "effect";
 import * as SecureStore from "expo-secure-store";
+import { createContext } from "react";
 import { Expired, SessionCleanupFailed } from "../error";
 import { key, request } from "./api";
 import { getMessages } from "./locale";
@@ -58,24 +58,4 @@ export const endSession = Effect.fn("Mobile.endSession")(function* (
   }
 });
 
-export const loadWorkspaces = Effect.gen(function* () {
-  const token = yield* restoreSession;
-  if (!token) {
-    return null;
-  }
-  const { data } = yield* request("home", token);
-  const { spaces } = yield* Schema.decodeUnknownEffect(home)(data);
-  const selected = yield* Effect.try(() =>
-    SecureStore.getItem(`workspace.${key}`)
-  );
-  return {
-    spaces,
-    current: spaces.find((space) => space.id === selected) ?? spaces[0],
-  };
-});
-
-export const selectWorkspace = Effect.fn("Mobile.selectWorkspace")(function* (
-  id: string
-) {
-  yield* Effect.try(() => SecureStore.setItem(`workspace.${key}`, id));
-});
+export const SignOutContext = createContext<() => void>(() => undefined);

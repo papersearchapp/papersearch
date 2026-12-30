@@ -5,7 +5,7 @@ export default function VerifyEmail({ url }: EmailProps) {
   return (
     <AccountEmail
       action="Verify email address"
-      description="Confirm this address to finish creating your papersearch account."
+      description="Confirm this address to finish creating your Pilot account."
       footer="If you didn’t create this account, you can ignore this email."
       title="Verify your email address"
       url={url}

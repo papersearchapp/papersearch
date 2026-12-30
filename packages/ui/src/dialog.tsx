@@ -49,15 +49,17 @@ function DialogContent({
   className,
   children,
   closeLabel = "Close",
+  overlayClassName,
   showCloseButton = true,
   ...props
 }: PrimitiveProps<typeof DialogPrimitive.Popup> & {
   closeLabel?: string;
+  overlayClassName?: string;
   showCloseButton?: boolean;
 }) {
   return (
     <DialogPortal data-slot="dialog-portal">
-      <DialogOverlay />
+      <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Popup
         className={cn(
           "border-line bg-surface fixed top-[50%] left-[50%] z-50 grid max-h-[90dvh] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-auto rounded-[20px] border p-7 shadow-lg duration-200 outline-none sm:max-w-[410px]",

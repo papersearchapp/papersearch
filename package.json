@@ -1,21 +1,20 @@
 {
-  "name": "papersearch",
+  "name": "pilot",
   "private": true,
   "workspaces": [
     "apps/*",
     "packages/*"
   ],
   "scripts": {
+    "infra": "docker compose -f docker-compose.dev.yml up -d --wait",
     "build": "turbo build",
-    "check": "turbo typecheck lint && effect-tsgo tsc --noEmit -p docker && biome check docker/src",
-    "dev": "turbo dev --filter=@papersearch/dashboard --filter=@papersearch/api --filter=@papersearch/www --filter=@papersearch/docs --ui=tui",
     "fix": "ultracite fix",
-    "infra": "docker compose -f docker-compose.dev.yml -f docker/worker.yml -f docker/dev-ready.yml --profile processing up -d --build",
-    "infra:ai": "docker compose -f docker-compose.dev.yml -f docker/worker.yml -f docker/dev-ready.yml --profile processing --profile llm up -d --build",
     "migrate": "bun packages/db/src/migrate.ts",
     "studio": "bun run --cwd packages/db studio",
     "test": "turbo test",
-    "test:integration": "INTEGRATION=1 WITH_WORKER=1 bun test apps/api/test/integration.test.ts"
+    "check": "turbo typecheck lint",
+    "dev:social": "SOCIAL_LOGIN=true bun run dev",
+    "dev": "turbo dev --filter=@pilot/dashboard --ui=tui"
   },
   "dependencies": {
     "effect": "4.2.1"

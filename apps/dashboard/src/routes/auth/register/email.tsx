@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AuthInput } from "@/components/auth-input";
 import { useStartEnrollment } from "@/components/mfa/enrollment-context";
 import { registerEmail, registration } from "@/lib/auth/register";
+import { message, unwrap } from "@/lib/result";
 import { m } from "@/paraglide/messages";
 
 export const Route = createFileRoute("/auth/register/email")({
@@ -22,19 +23,16 @@ function Register() {
     onSubmit: async ({ value }) => {
       setError("");
       try {
-        const result = await registerEmail({ data: value });
-        console.log(result);
-        if ("error" in result) {
-          setError(m[`errors.${result.error}`]());
-        } else if (result.status === "email_verification_required") {
+        const result = await registerEmail({ data: value }).then(unwrap);
+        if (result.status === "email_verification_required") {
           setCheckMail(true);
         } else if (result.status === "mfa_setup_required") {
           await startEnrollment(value);
         } else {
           location.replace("/");
         }
-      } catch {
-        setError(m["errors.failure"]());
+      } catch (cause) {
+        setError(message(cause));
       }
     },
   });

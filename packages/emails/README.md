@@ -1,4 +1,4 @@
-# @papersearch/emails
+# @pilot/emails
 
 Run these commands from this package directory.
 
@@ -11,7 +11,7 @@ Each default export in `src/emails/` includes sample `PreviewProps`. The shared 
 Import `VerifyEmail` and `ResetPassword` as React components or use the asynchronous helpers to produce a subject, inline-styled HTML and plain text.
 
 ```ts
-import { renderVerification } from "@papersearch/emails";
+import { renderVerification } from "@pilot/emails";
 
 const message = await renderVerification({ url: verificationUrl });
 ```

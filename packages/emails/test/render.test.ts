@@ -6,11 +6,11 @@ for (const [action, render] of [
   ["Reset password", renderPasswordReset],
 ] as const) {
   test(action, async () => {
-    const url = "https://library.example.org/action?token=sample&next=home";
+    const url = "https://Pilot.example.org/action?token=sample&next=home";
     const { html, text } = await render({ url });
     expect(html).toContain(action);
     expect(html).toContain(
-      'href="https://library.example.org/action?token=sample&amp;next=home"'
+      'href="https://Pilot.example.org/action?token=sample&amp;next=home"'
     );
     expect(html).toContain("background-color:rgb(191,64,11)");
     expect(text).toContain(url);

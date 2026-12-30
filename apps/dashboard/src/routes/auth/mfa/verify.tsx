@@ -3,7 +3,7 @@ import { MfaForm } from "@/components/mfa/verification-form";
 import { m } from "@/paraglide/messages";
 export const Route = createFileRoute("/auth/mfa/verify")({
   validateSearch: ({ resume }): { resume?: boolean } => ({
-    resume: resume === true,
+    resume: typeof resume === "boolean" ? resume : undefined,
   }),
   component: Verify,
 });

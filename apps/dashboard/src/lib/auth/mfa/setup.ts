@@ -1,4 +1,4 @@
-import { regenerateUserMfaBackupCodes, setupUserMfa } from "@papersearch/auth";
+import { regenerateUserMfaBackupCodes, setupUserMfa } from "@pilot/auth";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { Effect } from "effect";

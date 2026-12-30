@@ -1,5 +1,5 @@
 export function localeCookieDomain(hostname: string) {
-  return ["papersearch.localhost", "papersearch.app"].find(
+  return ["pilot.localhost", "papersearch.localhost"].find(
     (domain) => hostname === domain || hostname.endsWith(`.${domain}`)
   );
 }

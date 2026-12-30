@@ -1,4 +1,4 @@
-import { localeCookieDomain } from "@papersearch/ui/locale-cookie";
+import { localeCookieDomain } from "@pilot/ui/locale-cookie";
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { cookieName, isLocale, overwriteGetLocale } from "./paraglide/runtime";

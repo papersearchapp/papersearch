@@ -2,7 +2,7 @@ import { Effect, Schema } from "effect";
 import * as SecureStore from "expo-secure-store";
 import { createContext } from "react";
 
-const key = "papersearch.appearance";
+const key = "pilot.appearance";
 const preference = Schema.Literals(["auto", "dark", "light"]);
 export type AppearancePreference = typeof preference.Type;
 

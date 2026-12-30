@@ -1,4 +1,4 @@
-import { logout } from "@papersearch/auth";
+import { logout } from "@pilot/auth";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
 import { Effect } from "effect";

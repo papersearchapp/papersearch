@@ -1,4 +1,4 @@
-import { siteThemeScript } from "@papersearch/ui/site-theme";
+import { siteThemeScript } from "@pilot/ui/site-theme";
 import type { QueryClient } from "@tanstack/react-query";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -7,11 +7,11 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { initializeSidebarWidth } from "../components/workspace/sidebar/width";
 import { getLocale } from "../paraglide/runtime";
 import "../style.css";
 
-// Run before the first paint, even while the workspace bundle is loading.
-const initializeTheme = siteThemeScript({ site: "dashboard" });
+const initializeTheme = siteThemeScript();
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {
@@ -19,9 +19,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       meta: [
         { charSet: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1" },
-        { title: "papersearch" },
+        { title: "Pilot" },
       ],
-      links: [{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }],
     }),
     shellComponent: Root,
   }
@@ -34,6 +33,7 @@ function Root({ children }: { children: ReactNode }) {
     <html lang={getLocale()} suppressHydrationWarning>
       <head>
         <script>{initializeTheme}</script>
+        <script>{initializeSidebarWidth}</script>
         <HeadContent />
       </head>
       <body>

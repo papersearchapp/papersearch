@@ -13,7 +13,7 @@ export function withinRequest<A, E, R>(task: Effect.Effect<A, E, R>) {
 }
 
 export const httpRequest = (
-  name: "Api.request" | "Dashboard.request",
+  name: "Dashboard.request",
   method: string,
   route: string,
   handle: () => Promise<Response>

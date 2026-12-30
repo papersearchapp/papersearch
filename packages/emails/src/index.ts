@@ -19,6 +19,6 @@ async function renderMessage(
 }
 
 export const renderVerification = (props: EmailProps) =>
-  renderMessage(VerifyEmail, props, "papersearch · Verify your email address");
+  renderMessage(VerifyEmail, props, "Pilot · Verify your email address");
 export const renderPasswordReset = (props: EmailProps) =>
-  renderMessage(ResetPassword, props, "papersearch · Reset password");
+  renderMessage(ResetPassword, props, "Pilot · Reset password");

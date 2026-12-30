@@ -1,11 +1,11 @@
 import { expect, spyOn, test } from "bun:test";
-import { Identity, IdentityLive } from "@papersearch/auth";
-import { SmtpTransportLive } from "@papersearch/mail";
+import { Identity, IdentityLive } from "@pilot/auth";
+import { SmtpTransportLive } from "@pilot/mail";
 import { ConfigProvider, Effect, Layer, ManagedRuntime } from "effect";
 import { runtime } from "../src/lib/runtime.server";
 import { Route } from "../src/routes/api/auth/$";
 
-const origin = "https://library.example.org";
+const origin = "https://pilot.example.org";
 
 test("dashboard handles redirects and native credentials through local identity", async () => {
   await Effect.runPromise(
@@ -48,6 +48,7 @@ test("dashboard handles redirects and native credentials through local identity"
       try {
         for (const path of [
           "callback/google",
+          "callback/apple",
           "reset-password/test",
           "sign-in/email",
           "sign-up/email",
@@ -61,7 +62,7 @@ test("dashboard handles redirects and native credentials through local identity"
             native
               ? {
                   method: "POST",
-                  headers: { "x-papersearch-native": "1" },
+                  headers: { "x-pilot-native": "1" },
                 }
               : { headers: { authorization: "Bearer ignored" } }
           );
@@ -74,6 +75,25 @@ test("dashboard handles redirects and native credentials through local identity"
           expect(response.headers.get("location")).toBe(url);
           expect(response.headers.get("set-auth-token")).toBe(
             native ? "native" : null
+          );
+        }
+
+        for (const from of [
+          "https://appleid.apple.com",
+          "https://other.example",
+        ]) {
+          const request = new Request(`${origin}/api/auth/callback/apple`, {
+            method: "POST",
+            headers: { origin: from },
+            body: new URLSearchParams({ state: "test" }),
+          });
+
+          const response = yield* Effect.promise(() =>
+            handlers.POST({ request })
+          );
+
+          expect(response.status).toBe(
+            from === "https://appleid.apple.com" ? 302 : 403
           );
         }
 
@@ -102,7 +122,7 @@ test("dashboard handles redirects and native credentials through local identity"
 
         const request = new Request(browser.url, {
           method: "POST",
-          headers: { "x-papersearch-native": "1" },
+          headers: { "x-pilot-native": "1" },
           body,
         });
 
@@ -122,6 +142,8 @@ test("dashboard handles redirects and native credentials through local identity"
       Effect.provideService(
         ConfigProvider.ConfigProvider,
         ConfigProvider.fromEnvRecord({
+          APPLE_CLIENT_ID: "service",
+          APPLE_CLIENT_SECRET: "secret",
           PUBLIC_URL: origin,
           AUTH_SECRET: crypto.randomUUID(),
           DATABASE_URL: "postgres://localhost/unused",

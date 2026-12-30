@@ -1,4 +1,4 @@
-import { completeReset, Identity, requestReset } from "@papersearch/auth";
+import { completeReset, requestReset } from "@pilot/auth";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { Effect } from "effect";
@@ -6,19 +6,6 @@ import { z } from "zod";
 import { rateLimitMiddleware } from "@/lib/middleware";
 import type { ApiResult } from "@/lib/result";
 import { runtime } from "../runtime.server";
-
-export const recoveryEnabled = createServerFn({ method: "GET" }).handler(
-  (): Promise<ApiResult<boolean>> =>
-    runtime.runPromise(
-      Effect.map(
-        Identity,
-        (identity) => ({ ok: true, value: identity.recovery }) as const
-      ),
-      {
-        signal: getRequest().signal,
-      }
-    )
-);
 
 export const requestPasswordReset = createServerFn({ method: "POST" })
   .middleware([rateLimitMiddleware("requestReset")])

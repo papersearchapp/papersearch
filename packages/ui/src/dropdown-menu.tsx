@@ -11,10 +11,12 @@ export const DropdownMenuTrigger = Menu.Trigger;
 
 export function DropdownMenuContent({
   align = "end",
+  anchor,
   side,
   className,
   ...props
 }: PrimitiveProps<typeof Menu.Popup> & {
+  anchor?: Menu.Positioner.Props["anchor"];
   side?: Menu.Positioner.Props["side"];
   align?: Menu.Positioner.Props["align"];
 }) {
@@ -22,6 +24,7 @@ export function DropdownMenuContent({
     <Menu.Portal>
       <Menu.Positioner
         align={align}
+        anchor={anchor}
         className="z-50"
         collisionPadding={8}
         side={side}
@@ -29,7 +32,7 @@ export function DropdownMenuContent({
       >
         <Menu.Popup
           className={cn(
-            "border-line bg-surface text-ink flex max-h-(--available-height) w-max max-w-(--available-width) flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-3xl border-2 p-1 text-sm shadow-lg",
+            "border-line bg-surface text-ink flex max-h-(--available-height) w-max max-w-(--available-width) min-w-[min(10rem,var(--available-width))] flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-3xl border-2 p-1 text-sm shadow-lg",
             "origin-(--transform-origin) motion-safe:transition-[scale,opacity] motion-safe:duration-150 motion-safe:ease-out motion-safe:data-starting-style:scale-95 motion-safe:data-starting-style:opacity-0",
             className
           )}

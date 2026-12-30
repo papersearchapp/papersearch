@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { requireAuthFeature } from "@/lib/auth/features";
 import { m } from "@/paraglide/messages";
 
 export const Route = createFileRoute("/auth/verify/")({
+  beforeLoad: requireAuthFeature("verification"),
   component: CheckInbox,
 });
 

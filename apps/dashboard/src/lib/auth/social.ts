@@ -1,15 +1,12 @@
-import { Identity } from "@papersearch/auth";
+import { Identity } from "@pilot/auth";
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { Effect } from "effect";
-import type { ApiResult } from "@/lib/result";
 import { runtime } from "../runtime.server";
 
-export const socialLoginEnabled = createServerFn({ method: "GET" }).handler(
-  (): Promise<ApiResult<boolean>> =>
-    runtime.runPromise(
-      Effect.map(
-        Identity,
-        (identity) => ({ ok: true, value: identity.googleEnabled }) as const
-      )
-    )
+export const socialProviders = createServerFn({ method: "GET" }).handler(() =>
+  runtime.runPromise(
+    Effect.map(Identity, (identity) => identity.providers),
+    { signal: getRequest().signal }
+  )
 );

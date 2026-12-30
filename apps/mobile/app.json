@@ -1,27 +1,24 @@
 {
   "expo": {
-    "name": "papersearch",
-    "slug": "papersearch",
-    "scheme": "papersearch",
+    "name": "Pilot",
+    "slug": "pilot",
+    "scheme": "pilot",
     "userInterfaceStyle": "automatic",
     "version": "1.0.0",
     "ios": {
-      "bundleIdentifier": "app.papersearch.mobile"
+      "bundleIdentifier": "app.pilot.mobile"
     },
     "android": {
-      "package": "app.papersearch.mobile",
+      "package": "app.pilot.mobile",
       "blockedPermissions": ["android.permission.RECORD_AUDIO"]
     },
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      ["expo-localization", { "supportedLocales": ["en", "de"] }],
       [
-        "expo-image-picker",
+        "expo-localization",
         {
-          "cameraPermission": "Scan paper documents for your workspace.",
-          "photosPermission": "Choose a document photo to upload.",
-          "microphonePermission": false
+          "supportedLocales": ["en", "de"]
         }
       ]
     ]

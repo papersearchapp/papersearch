@@ -35,7 +35,7 @@ export function AccountEmail({
         <Preview>{description}</Preview>
         <Body className="m-0 bg-[#faf9f7] font-sans text-[#292524]">
           <Container className="mx-auto max-w-[480px] px-6 py-10">
-            <strong>papersearch</strong>
+            <strong>Pilot</strong>
             <Heading className="text-2xl">{title}</Heading>
             <Text className="text-base leading-6">{description}</Text>
             <Button

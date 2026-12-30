@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import { Identity, IdentityLive, SessionLookupFailed } from "@papersearch/auth";
-import { SmtpTransportLive } from "@papersearch/mail";
+import { Identity, IdentityLive, SessionLookupFailed } from "@pilot/auth";
+import { SmtpTransportLive } from "@pilot/mail";
 import { ConfigProvider, Effect } from "effect";
-import { requireSession } from "../src/lib/runtime.server";
+import { requireSession } from "../src/lib/session.server";
 
 const user = {
   id: "person",
@@ -18,7 +18,7 @@ const user = {
 function checkSession(
   person: typeof user | null | SessionLookupFailed,
   required = true,
-  mode: Parameters<typeof requireSession>[1] = "workspace"
+  mode: Parameters<typeof requireSession>[1] = "account"
 ) {
   return Effect.runPromise(
     Effect.gen(function* () {
@@ -55,7 +55,7 @@ function checkSession(
       Effect.provideService(
         ConfigProvider.ConfigProvider,
         ConfigProvider.fromEnvRecord({
-          PUBLIC_URL: "https://library.example.org",
+          PUBLIC_URL: "https://pilot.example.org",
           AUTH_SECRET: crypto.randomUUID(),
           DATABASE_URL: "postgres://localhost/unused",
           REQUIRE_MFA: String(required),

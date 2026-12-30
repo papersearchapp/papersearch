@@ -1,15 +1,17 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { AuthInput } from "@/components/auth-input";
-import { GoogleAuth } from "@/components/google-auth";
 import { BackupCodes } from "@/components/mfa/backup-codes";
 import { MfaEnrollment } from "@/components/mfa/enrollment";
 import { usePendingEnrollment } from "@/components/mfa/enrollment-context";
+import { SocialAuth } from "@/components/social-auth";
 import { loginEmail } from "@/lib/auth/login";
 import { signOut } from "@/lib/auth/logout";
 import { mfaSettings } from "@/lib/auth/mfa/check";
 import { removeMfa } from "@/lib/auth/mfa/remove";
+import type { MfaSetup } from "@/lib/auth/mfa/setup";
 import { manageMfa } from "@/lib/auth/mfa/setup";
+import { message, unwrap } from "@/lib/result";
 import { m } from "@/paraglide/messages";
 
 export const Route = createFileRoute("/auth/mfa/setup")({
@@ -18,11 +20,13 @@ export const Route = createFileRoute("/auth/mfa/setup")({
     account,
   }): { step?: 1 | 2 | 3; account?: string } => ({
     account: typeof account === "string" ? account : undefined,
-    step: step === 2 || step === 3 ? step : 1,
+    step: step === 1 || step === 2 || step === 3 ? step : undefined,
   }),
   loaderDeps: ({ search }) => ({ account: search.account }),
   loader: async ({ abortController, deps }) => {
-    const settings = await mfaSettings({ signal: abortController.signal });
+    const settings = await mfaSettings({ signal: abortController.signal }).then(
+      unwrap
+    );
     if (deps.account && deps.account !== settings.userId) {
       throw redirect({ to: "/" });
     }
@@ -32,15 +36,13 @@ export const Route = createFileRoute("/auth/mfa/setup")({
 });
 
 function Setup() {
-  const { enabled, policy, email, hasGoogle, hasPassword, fresh } =
+  const { enabled, policy, email, providers, hasPassword, fresh } =
     Route.useLoaderData();
   const { step = 1 } = Route.useSearch();
   const navigate = Route.useNavigate();
   const handoff = usePendingEnrollment();
 
-  const [result, setResult] = useState<Awaited<
-    ReturnType<typeof manageMfa>
-  > | null>(() =>
+  const [result, setResult] = useState<MfaSetup | null>(() =>
     fresh &&
     !enabled &&
     policy !== "disabled" &&
@@ -67,14 +69,9 @@ function Setup() {
     }
     started.current = true;
     manageMfa({ data: { action: "setup" } })
-      .then((response) => {
-        if (response.status === "failed") {
-          setError(m[response.reason]());
-        } else {
-          setResult(response);
-        }
-      })
-      .catch(() => setError(m["errors.failure"]()));
+      .then(unwrap)
+      .then(setResult)
+      .catch((cause) => setError(message(cause)));
   }, [automatic, handoff]);
 
   const [pending, setPending] = useState(false);
@@ -103,9 +100,9 @@ function Setup() {
           {reauthenticate && (
             <p className="text-sub mb-4">{m["mfa.reauthenticate"]()}</p>
           )}
-          {reauthenticate && hasGoogle && (
-            <GoogleAuth
-              label={m["auth.google"]()}
+          {reauthenticate && providers.length > 0 && (
+            <SocialAuth
+              providers={providers}
               resumeMfa
               showDivider={hasPassword}
             />
@@ -156,15 +153,16 @@ function Setup() {
                 ? String(new FormData(form).get("password"))
                 : undefined;
               if (reauthenticate && password) {
-                const login = await loginEmail({ data: { email, password } });
-                if ("status" in login && login.status === "mfa_required") {
+                const login = await loginEmail({
+                  data: { email, password },
+                }).then(unwrap);
+                if (login.status === "mfa_required") {
                   location.replace("/auth/mfa/verify?resume=true");
                   return;
                 }
                 if (
-                  "error" in login ||
-                  (login.status !== "authenticated" &&
-                    login.status !== "mfa_setup_required")
+                  login.status !== "authenticated" &&
+                  login.status !== "mfa_setup_required"
                 ) {
                   setError(m["errors.invalidLogin"]());
                   return;
@@ -172,20 +170,18 @@ function Setup() {
               }
               const response =
                 action === "disable"
-                  ? await removeMfa({ data: { password, code } })
-                  : await manageMfa({ data: { action, password, code } });
+                  ? await removeMfa({ data: { password, code } }).then(unwrap)
+                  : await manageMfa({ data: { action, password, code } }).then(
+                      unwrap
+                    );
               if (response?.status === "mfa_disabled") {
                 location.replace("/");
                 return;
               }
               form.reset();
-              if (response.status === "failed") {
-                setError(m[response.reason]());
-              } else {
-                setResult(response);
-              }
-            } catch {
-              setError(m["errors.failure"]());
+              setResult(response);
+            } catch (cause) {
+              setError(message(cause));
             } finally {
               setPending(false);
             }

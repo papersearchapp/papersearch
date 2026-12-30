@@ -7,20 +7,10 @@ export default function Privacy() {
   return (
     <SettingsPage>
       <Group>
-        <Info title={m.processing({})}>
-          {m.processing_info({})}
-          {"\n\n"}
-          {new URL(endpoint).host}
-        </Info>
-      </Group>
-      <Group>
-        <Info title={m.workspace_access({})}>{m.workspace_info({})}</Info>
+        <Info title={m.server({})}>{new URL(endpoint).host}</Info>
       </Group>
       <Group>
         <Info title={m.on_device({})}>{m.device_info({})}</Info>
-      </Group>
-      <Group>
-        <Info title={m.public_feedback({})}>{m.feedback_info({})}</Info>
       </Group>
     </SettingsPage>
   );

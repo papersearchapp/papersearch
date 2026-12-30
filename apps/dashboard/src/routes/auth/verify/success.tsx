@@ -1,17 +1,23 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { requireAuthFeature } from "@/lib/auth/features";
 import { verifyEmail } from "@/lib/auth/verify";
 import { m } from "@/paraglide/messages";
 
 export const Route = createFileRoute("/auth/verify/success")({
+  beforeLoad: requireAuthFeature("verification"),
   validateSearch: ({ token }) => ({
     token: typeof token === "string" && token.trim() ? token : undefined,
   }),
   loaderDeps: ({ search }) => ({ token: search.token }),
-  loader: async ({ deps: { token } }) => ({
-    status: token
-      ? (await verifyEmail({ data: { token } })).status
-      : "invalid_code",
-  }),
+  loader: async ({ deps: { token } }) => {
+    if (!token) {
+      return { status: "invalid_code" };
+    }
+
+    const result = await verifyEmail({ data: { token } });
+
+    return { status: result.ok ? result.value.status : result.reason };
+  },
   component: VerificationResult,
 });
 
@@ -19,10 +25,10 @@ function VerificationResult() {
   const { status } = Route.useLoaderData();
   const verified = status === "verified";
   let failure = m["verification.invalid"]();
-  if (status === "server_error") {
+  if (status === "serviceUnavailable") {
     failure = m["errors.serviceUnavailable"]();
   }
-  if (status === "rate_limited") {
+  if (status === "tooManyAttempts") {
     failure = m["errors.tooManyAttempts"]();
   }
 
